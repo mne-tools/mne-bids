@@ -1476,7 +1476,9 @@ class BIDSPath:
         raises. Only ``"scans"`` needs this path to resolve to recording
         files; an underspecified path that matches several recordings
         returns every matching row (with a warning) while the remaining
-        entries are still read.
+        entries are still read. A split recording returns the row of
+        every split, and a recording that exists but is not listed in
+        ``scans.tsv`` warns instead of returning empty ``"scans"``.
         """
         if self.root is None:
             raise ValueError("The root of the BIDSPath must be set to read metadata.")
@@ -1486,6 +1488,11 @@ class BIDSPath:
             else self
         )
         root, sub, ses = bp.root, bp.subject, bp.session
+        if bp.datatype is None and sub and ses and (bp.suffix or bp.extension):
+            # Resolve the datatype once, from the disk layout, so that
+            # every entry below (scans rows, sidecar) uses the same one;
+            # an uninferred datatype raises here instead of in read_sidecar
+            bp = bp.copy().update(datatype=_infer_datatype(root=root, sub=sub, ses=ses))
         with _share_dir_listings():
             participants = root / "participants.tsv"
             sessions = (
@@ -1535,23 +1542,33 @@ class BIDSPath:
             for scans_file, scoped in targets:
                 try:
                     rec_fpaths = [scoped.fpath]
+                    if not rec_fpaths[0].exists():
+                        # With a suffix, .fpath does not search the disk
+                        # for an underspecified path: retry without it
+                        found = scoped.copy().update(suffix=None).fpath
+                        if found.exists():
+                            rec_fpaths = [found]
                 except RuntimeError:
                     # .fpath only raises for an underspecified path
                     # matching more than one recording file: return
                     # every matching row instead of picking one. Other
                     # RuntimeErrors (e.g. several datatypes) propagate.
-                    try:
-                        rec_fpaths = [
-                            Path(p)
-                            for p in _get_matching_bidspaths_from_filesystem(scoped)
-                        ]
-                    except RuntimeError:
-                        raise
+                    rec_fpaths = [
+                        Path(p)
+                        for p in _get_matching_bidspaths_from_filesystem(
+                            scoped.copy().update(suffix=None)
+                        )
+                    ]
                     warn(
                         "The BIDSPath matches more than one recording "
                         "file; returning every matching 'scans' row."
                     )
-                rows = _read_tsv_rows(scans_file, "filename")
+                if bp.datatype is None and rec_fpaths and rec_fpaths[0].exists():
+                    # e.g. a session-less, extension-only path: reuse
+                    # the datatype of the recording found on disk
+                    if (dtype := rec_fpaths[0].parent.name) in ALLOWED_DATATYPES:
+                        bp = bp.copy().update(datatype=dtype)
+                rows = _read_tsv_rows(scans_file, "filename", cache=False)
                 fnames = [Path(k) for k in rows]
                 inds = {
                     ind
@@ -1563,6 +1580,20 @@ class BIDSPath:
                     )
                     is not None
                 }
+                if inds:
+                    # A split recording's rows all belong to it: .fpath
+                    # resolves only the first split, so expand to every
+                    # row that differs only by the split entity
+                    keys = {
+                        re.sub(r"_split-\d+", "", fnames[i].as_posix()) for i in inds
+                    }
+                    inds = {
+                        i
+                        for i, f in enumerate(fnames)
+                        if re.sub(r"_split-\d+", "", f.as_posix()) in keys
+                    }
+                elif found_rec := [r for r in rec_fpaths if r.exists()]:
+                    warn(f"{found_rec[0].name} is not listed in {scans_file.name}.")
                 vals = list(rows.values())
                 scan_rows += [vals[i].copy() for i in sorted(inds)]
             prow = (
@@ -1578,7 +1609,7 @@ class BIDSPath:
             return dict(
                 sidecar=(
                     bp.read_sidecar(inherit=True, on_error="ignore")
-                    if (bp.datatype or bp.suffix or bp.extension)
+                    if bp.datatype is not None
                     else {}
                 ),
                 participant=[prow.copy()] if prow is not None else [],
@@ -3029,7 +3060,9 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
     # TODO We do this to ensure we don't accidentally pick up any "spurious"
     # TODO sub-directories. But is that really necessary with valid BIDS data?
     modalities_in_dataset = get_datatypes(root=root)
-    subdirs = [f.name for f in _scandir(subject_dir) if f.is_dir()]
+    if not op.isdir(subject_dir):  # missing, not unreadable
+        return []
+    subdirs = [f.name for f in os.scandir(subject_dir) if f.is_dir()]
     available_modalities = [s for s in subdirs if s in modalities_in_dataset]
     return available_modalities
 

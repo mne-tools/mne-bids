@@ -2902,6 +2902,29 @@ def test_read_metadata(tmp_path):
     for kwargs in (dict(extension=".eeg"), dict(extension=".vhdr", datatype=None)):
         other = bp.copy().update(suffix="eeg", **kwargs).read_metadata()
         assert other["scans"] == meta["scans"]
+    # Also with a suffix (or suffix + extension) but no task: .fpath is
+    # synthetic then, so the recording is searched for without the suffix
+    for underspec in (
+        BIDSPath(
+            subject="01", session="eeg", datatype="eeg", suffix="eeg", root=bids_root
+        ),
+        BIDSPath(
+            subject="01",
+            session="eeg",
+            datatype="eeg",
+            suffix="eeg",
+            extension=".vhdr",
+            root=bids_root,
+        ),
+    ):
+        assert underspec.read_metadata()["scans"] == meta["scans"]
+    # An extension-only path infers its datatype from the disk layout,
+    # once, for both the scans row and the sidecar
+    ext_only = BIDSPath(
+        subject="01", session="eeg", task="rest", extension=".vhdr", root=bids_root
+    ).read_metadata()
+    assert ext_only["scans"] == meta["scans"]
+    assert ext_only["sidecar"] == meta["sidecar"]
     # also when scans.tsv itself lists .eeg instead of .vhdr, or is absent
     scans_tsv = bids_root / "sub-01" / "ses-eeg" / "sub-01_ses-eeg_scans.tsv"
     orig_scans = scans_tsv.read_text(encoding="utf-8")
@@ -2912,6 +2935,35 @@ def test_read_metadata(tmp_path):
     scans_tsv.unlink()
     assert bp.read_metadata()["scans"] == []
     scans_tsv.write_text(orig_scans, encoding="utf-8")
+    # A recording that exists but is not listed in scans.tsv warns,
+    # instead of looking like a missing scans.tsv
+    scans_tsv.write_text(
+        orig_scans.replace("task-rest", "task-other"), encoding="utf-8"
+    )
+    with pytest.warns(RuntimeWarning, match="is not listed in"):
+        assert bp.read_metadata()["scans"] == []
+    scans_tsv.write_text(orig_scans, encoding="utf-8")
+    # A split recording returns every split's row, not just the first
+    split_file = eeg_json.with_name("sub-01_ses-eeg_task-split_split-01_eeg.vhdr")
+    split_file.write_text("")
+    scans_tsv.write_text(
+        orig_scans + "eeg/sub-01_ses-eeg_task-split_split-01_eeg.vhdr\t"
+        "2000-01-01T12:00:00.000000Z\n"
+        "eeg/sub-01_ses-eeg_task-split_split-02_eeg.vhdr\t"
+        "2000-01-01T12:00:00.000000Z\n",
+        encoding="utf-8",
+    )
+    try:
+        split_meta = BIDSPath(
+            subject="01", session="eeg", task="split", datatype="eeg", root=bids_root
+        ).read_metadata()
+    finally:
+        split_file.unlink()
+        scans_tsv.write_text(orig_scans, encoding="utf-8")
+    assert [row["filename"] for row in split_meta["scans"]] == [
+        "eeg/sub-01_ses-eeg_task-split_split-01_eeg.vhdr",
+        "eeg/sub-01_ses-eeg_task-split_split-02_eeg.vhdr",
+    ]
     # an unparseable acq_time becomes None
     scans_tsv.write_text(
         orig_scans.replace("2000-01-01T12:00:00.000000Z", "junk"), encoding="utf-8"
@@ -2984,6 +3036,23 @@ def test_read_metadata(tmp_path):
                     assert unreadable["scans"] == []
         finally:
             bids_root.chmod(0o755)
+    # An unreadable (but present) subject folder raises PermissionError
+    # when the datatype is inferred, rather than faking "no data"
+    if sys.platform != "win32":
+        subj_dir = bids_root / "sub-01" / "ses-eeg"
+        subj_dir.chmod(0o000)
+        try:
+            if not os.access(subj_dir, os.R_OK):
+                with pytest.raises(PermissionError):
+                    BIDSPath(
+                        subject="01",
+                        session="eeg",
+                        task="rest",
+                        extension=".vhdr",
+                        root=bids_root,
+                    ).read_metadata()
+        finally:
+            subj_dir.chmod(0o755)
     # Several datatypes without one in the path: the datatype error, not
     # the multi-recording fallback, propagates
     (bids_root / "sub-01" / "ses-eeg" / "meg").mkdir()

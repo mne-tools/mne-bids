@@ -363,9 +363,8 @@ def _typed(col, value):
     return value
 
 
-@lru_cache(maxsize=32)
-def _tsv_rows_cached(fname, content, key_col, prefix):
-    """Parse a TSV file once per file content (participants, sessions, scans)."""
+def _parse_tsv_rows(fname, content, key_col, prefix):
+    """Parse a TSV file into typed rows keyed by ``key_col``."""
     table = _from_tsv(fname, content=content)
     if key_col not in table:
         raise ValueError(f"{fname} has no {key_col} column.")
@@ -398,12 +397,20 @@ def _parse_acq_time(value):
     return parsed.astimezone(UTC) if parsed.tzinfo else _convert_dt_to_utc(parsed)
 
 
-def _read_tsv_rows(fname, key_col, prefix="", *, content=None):
+# Keep only the last few tables: the cache key holds the file bytes,
+# so every rewritten version of a large table would otherwise be retained
+_tsv_rows_cached = lru_cache(maxsize=3)(_parse_tsv_rows)
+
+
+def _read_tsv_rows(fname, key_col, prefix="", *, content=None, cache=True):
     from .utils import warn  # avoid circular import
 
     if content is None:
         content = Path(fname).read_bytes()
-    rows, duplicates = _tsv_rows_cached(str(fname), content, key_col, prefix)
+    # scans.tsv files are small and read once per call: callers pass
+    # cache=False so they do not evict (or bloat) the table cache
+    parse = _tsv_rows_cached if cache else _parse_tsv_rows
+    rows, duplicates = parse(str(fname), content, key_col, prefix)
     for dup in duplicates:
         warn(f"Duplicate {key_col} {dup!r} in {fname}; keeping the first row.")
     return rows
