@@ -2857,41 +2857,29 @@ def test_read_metadata(tmp_path):
     )
     with pytest.raises(ValueError, match="root"):
         BIDSPath(subject="01").read_metadata()
-    # A missing root (unlocalized or partial dataset) degrades to empties
+    with pytest.raises(ValueError, match="subject"):
+        BIDSPath(root=bids_root).read_metadata()
     missing = BIDSPath(subject="01", datatype="eeg", root=tmp_path / "nope")
-    assert missing.read_metadata() == dict(
-        sidecar={},
-        participant=[],
-        session=[],
-        scans=[],
-        data_dictionary={"participant": {}, "session": {}, "scans": {}},
-    )
+    with pytest.raises(FileNotFoundError, match="No recording file found"):
+        missing.read_metadata()
     _write_json(bids_root / "scans.json", {"acq_time": {"Units": "s"}})  # inherited
-    sub_only = BIDSPath(subject="01", root=bids_root).read_metadata()
-    assert sub_only["sidecar"] == {} and sub_only["scans"] == []
-    assert sub_only["participant"] == [
-        read_participants(bids_root / "participants.tsv")["01"]
-    ]
+    with pytest.raises(ValueError, match="specify 'session'"):
+        BIDSPath(subject="01", root=bids_root).read_metadata()
     meta = bp.copy().update(suffix="eeg", extension=".vhdr").read_metadata()
     assert meta["sidecar"] == bp.read_sidecar(inherit=True)
-    assert meta["participant"] == sub_only["participant"]
-    assert meta["participant"] == [
-        dict(
-            participant_id="sub-01",
-            age=29.0,
-            sex="F",
-            hand="A",
-            weight=None,
-            height=None,
-        )
-    ]
-    assert meta["session"] == [
-        {
-            "session_id": "ses-eeg",
-            "acq_time": datetime(2000, 1, 1, 12, tzinfo=UTC),
-            "pathology": "Parkinson's disease",
-        }
-    ]
+    assert meta["participant"] == dict(
+        participant_id="sub-01",
+        age=29.0,
+        sex="F",
+        hand="A",
+        weight=None,
+        height=None,
+    )
+    assert meta["session"] == {
+        "session_id": "ses-eeg",
+        "acq_time": datetime(2000, 1, 1, 12, tzinfo=UTC),
+        "pathology": "Parkinson's disease",
+    }
     assert meta["scans"] == [
         {
             "filename": "eeg/sub-01_ses-eeg_task-rest_eeg.vhdr",
@@ -2902,8 +2890,7 @@ def test_read_metadata(tmp_path):
     for kwargs in (dict(extension=".eeg"), dict(extension=".vhdr", datatype=None)):
         other = bp.copy().update(suffix="eeg", **kwargs).read_metadata()
         assert other["scans"] == meta["scans"]
-    # Also with a suffix (or suffix + extension) but no task: .fpath is
-    # synthetic then, so the recording is searched for without the suffix
+    # Also with a suffix (or suffix + extension) but no task when unique
     for underspec in (
         BIDSPath(
             subject="01", session="eeg", datatype="eeg", suffix="eeg", root=bids_root
@@ -2935,6 +2922,20 @@ def test_read_metadata(tmp_path):
     scans_tsv.unlink()
     assert bp.read_metadata()["scans"] == []
     scans_tsv.write_text(orig_scans, encoding="utf-8")
+    # Missing participants.tsv or sessions.tsv returns None for those keys
+    participants_tsv = bids_root / "participants.tsv"
+    sessions_tsv = bids_root / "sub-01" / "sub-01_sessions.tsv"
+    orig_participants = participants_tsv.read_text(encoding="utf-8")
+    orig_sessions = sessions_tsv.read_text(encoding="utf-8")
+    participants_tsv.unlink()
+    sessions_tsv.unlink()
+    try:
+        absent_ps = bp.read_metadata()
+        assert absent_ps["participant"] is None
+        assert absent_ps["session"] is None
+    finally:
+        participants_tsv.write_text(orig_participants, encoding="utf-8")
+        sessions_tsv.write_text(orig_sessions, encoding="utf-8")
     # A recording that exists but is not listed in scans.tsv warns,
     # instead of looking like a missing scans.tsv
     scans_tsv.write_text(
@@ -2943,26 +2944,47 @@ def test_read_metadata(tmp_path):
     with pytest.warns(RuntimeWarning, match="is not listed in"):
         assert bp.read_metadata()["scans"] == []
     scans_tsv.write_text(orig_scans, encoding="utf-8")
-    # A split recording returns every split's row, not just the first
-    split_file = eeg_json.with_name("sub-01_ses-eeg_task-split_split-01_eeg.vhdr")
-    split_file.write_text("")
+    # Split recordings: split=None returns all split rows, while split="02"
+    # returns only that split row without emitting an "is not listed" warning
+    split_file_01 = eeg_json.with_name("sub-01_ses-eeg_task-split_split-01_eeg.vhdr")
+    split_file_02 = eeg_json.with_name("sub-01_ses-eeg_task-split_split-02_eeg.vhdr")
+    split_file_01.write_text("")
+    split_file_02.write_text("")
     scans_tsv.write_text(
         orig_scans + "eeg/sub-01_ses-eeg_task-split_split-01_eeg.vhdr\t"
         "2000-01-01T12:00:00.000000Z\n"
         "eeg/sub-01_ses-eeg_task-split_split-02_eeg.vhdr\t"
-        "2000-01-01T12:00:00.000000Z\n",
+        "2000-01-01T12:05:00.000000Z\n",
         encoding="utf-8",
     )
     try:
         split_meta = BIDSPath(
             subject="01", session="eeg", task="split", datatype="eeg", root=bids_root
         ).read_metadata()
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            split_02_meta = BIDSPath(
+                subject="01",
+                session="eeg",
+                task="split",
+                split="02",
+                datatype="eeg",
+                root=bids_root,
+            ).read_metadata()
     finally:
-        split_file.unlink()
+        split_file_01.unlink()
+        split_file_02.unlink()
         scans_tsv.write_text(orig_scans, encoding="utf-8")
     assert [row["filename"] for row in split_meta["scans"]] == [
         "eeg/sub-01_ses-eeg_task-split_split-01_eeg.vhdr",
         "eeg/sub-01_ses-eeg_task-split_split-02_eeg.vhdr",
+    ]
+    assert not caught
+    assert split_02_meta["scans"] == [
+        {
+            "filename": "eeg/sub-01_ses-eeg_task-split_split-02_eeg.vhdr",
+            "acq_time": datetime(2000, 1, 1, 12, 5, tzinfo=UTC),
+        }
     ]
     # an unparseable acq_time becomes None
     scans_tsv.write_text(
@@ -2973,67 +2995,60 @@ def test_read_metadata(tmp_path):
     assert meta["data_dictionary"]["participant"]["age"]["Units"] == "years"
     assert "pathology" in meta["data_dictionary"]["session"]
     assert meta["data_dictionary"]["scans"] == {"acq_time": {"Units": "s"}}
-    # An underspecified path matching several recordings warns and
-    # returns every matching row. Only the RuntimeError is caught;
-    # datatype-inference errors still raise.
-    other_task = eeg_json.with_name("sub-01_ses-eeg_task-other_eeg.vhdr")
-    other_task.write_text("")
+    # An underspecified path matching several recordings raises RuntimeError
+    # asking for more specificity; extension filtering disambiguates when unique
+    other_edf = eeg_json.with_name("sub-01_ses-eeg_task-other_eeg.edf")
+    other_edf.write_text("")
     scans_tsv.write_text(
-        orig_scans + "eeg/sub-01_ses-eeg_task-other_eeg.vhdr\t"
+        orig_scans + "eeg/sub-01_ses-eeg_task-other_eeg.edf\t"
         "2000-01-01T13:00:00.000000Z\n",
         encoding="utf-8",
     )
     try:
-        with pytest.warns(RuntimeWarning, match="more than one recording"):
-            partial = BIDSPath(
+        with pytest.raises(RuntimeError, match="Found 2 recordings matching"):
+            BIDSPath(
                 subject="01", session="eeg", datatype="eeg", root=bids_root
             ).read_metadata()
+        vhdr_only = BIDSPath(
+            subject="01",
+            session="eeg",
+            datatype="eeg",
+            extension=".vhdr",
+            root=bids_root,
+        ).read_metadata()
+        assert vhdr_only["scans"] == meta["scans"]
+        third_vhdr = eeg_json.with_name("sub-01_ses-eeg_task-third_eeg.vhdr")
+        third_vhdr.write_text("")
+        try:
+            with pytest.raises(RuntimeError, match="Found 2 recordings matching"):
+                BIDSPath(
+                    subject="01",
+                    session="eeg",
+                    datatype="eeg",
+                    extension=".vhdr",
+                    root=bids_root,
+                ).read_metadata()
+        finally:
+            third_vhdr.unlink()
     finally:
-        other_task.unlink()
+        other_edf.unlink()
         scans_tsv.write_text(orig_scans, encoding="utf-8")
-    assert partial["scans"] == [
-        *meta["scans"],
-        {
-            "filename": "eeg/sub-01_ses-eeg_task-other_eeg.vhdr",
-            "acq_time": datetime(2000, 1, 1, 13, tzinfo=UTC),
-        },
-    ]
-    assert partial["participant"] == meta["participant"]
-    # A session-less path collects scans rows from every session
+    # A multi-session path without session raises asking for 'session'
     other_ses = bids_root / "sub-01" / "ses-other"
     (other_ses / "eeg").mkdir(parents=True)
     (other_ses / "eeg" / "sub-01_ses-other_task-rest_eeg.vhdr").write_text("")
-    (other_ses / "sub-01_ses-other_scans.tsv").write_text(
-        "filename\tacq_time\n"
-        "eeg/sub-01_ses-other_task-rest_eeg.vhdr\t2000-01-02T12:00:00.000000Z\n",
-        encoding="utf-8",
-    )
-    all_ses = BIDSPath(subject="01", datatype="eeg", root=bids_root).read_metadata()
-    assert all_ses["scans"] == [
-        *meta["scans"],
-        {
-            "filename": "eeg/sub-01_ses-other_task-rest_eeg.vhdr",
-            "acq_time": datetime(2000, 1, 2, 12, tzinfo=UTC),
-        },
-    ]
-    assert all_ses["session"] == [] and all_ses["participant"] == meta["participant"]
+    with pytest.raises(ValueError, match="specify 'session'"):
+        BIDSPath(subject="01", datatype="eeg", root=bids_root).read_metadata()
     # An unreadable root raises PermissionError rather than faking emptiness
     # (chmod may not bite when tests run as root, e.g. in containers)
     if sys.platform != "win32":
         bids_root.chmod(0o000)
         try:
             if not os.access(bids_root, os.R_OK):
-                # Python <=3.13 raises PermissionError from is_file, >=3.14
-                # returns False and read_metadata degrades to empties
-                try:
-                    unreadable = BIDSPath(
+                with pytest.raises(PermissionError):
+                    BIDSPath(
                         subject="01", datatype="eeg", root=bids_root
                     ).read_metadata()
-                except PermissionError:
-                    pass
-                else:
-                    assert unreadable["participant"] == []
-                    assert unreadable["scans"] == []
         finally:
             bids_root.chmod(0o755)
     # An unreadable (but present) subject folder raises PermissionError
@@ -3053,8 +3068,7 @@ def test_read_metadata(tmp_path):
                     ).read_metadata()
         finally:
             subj_dir.chmod(0o755)
-    # Several datatypes without one in the path: the datatype error, not
-    # the multi-recording fallback, propagates
+    # Several datatypes without one in the path: datatype error propagates
     (bids_root / "sub-01" / "ses-eeg" / "meg").mkdir()
     with pytest.raises(RuntimeError, match="more than one recording datatype"):
         BIDSPath(
@@ -3066,6 +3080,82 @@ def test_read_metadata(tmp_path):
     with pytest.raises(ValueError, match="No electrophysiological data found"):
         BIDSPath(
             subject="99", session="eeg", extension=".vhdr", root=bids_root
+        ).read_metadata()
+
+
+def test_read_metadata_sessionless(tmp_path):
+    """Session-less datasets without scans.tsv infer datatype and read metadata."""
+    bids_root = tmp_path / "sessionless"
+    eeg_dir = bids_root / "sub-01" / "eeg"
+    eeg_dir.mkdir(parents=True)
+    (eeg_dir / "sub-01_task-rest_eeg.vhdr").write_text("")
+    _write_json(
+        eeg_dir / "sub-01_task-rest_eeg.json",
+        {"TaskName": "rest", "PowerLineFrequency": 50},
+    )
+    meta = BIDSPath(subject="01", extension=".vhdr", root=bids_root).read_metadata()
+    assert meta["sidecar"] == {"TaskName": "rest", "PowerLineFrequency": 50}
+    assert meta["participant"] is None
+    assert meta["session"] is None
+    assert meta["scans"] == []
+
+
+def test_read_metadata_non_ephys(tmp_path):
+    """BIDSPath.read_metadata resolves non-ephys suffix='T1w' uniquely."""
+    bids_root = tmp_path / "anat_bids"
+    # ses-01: anat/ + eeg/
+    ses01_anat = bids_root / "sub-01" / "ses-01" / "anat"
+    ses01_eeg = bids_root / "sub-01" / "ses-01" / "eeg"
+    ses01_anat.mkdir(parents=True)
+    ses01_eeg.mkdir(parents=True)
+    (ses01_anat / "sub-01_ses-01_T1w.nii.gz").write_text("")
+    _write_json(ses01_anat / "sub-01_ses-01_T1w.json", {"FlipAngle": 9})
+    (ses01_anat / "sub-01_ses-01_T2w.nii.gz").write_text("")
+    (ses01_eeg / "sub-01_ses-01_task-rest_eeg.vhdr").write_text("")
+    (bids_root / "sub-01" / "ses-01" / "sub-01_ses-01_scans.tsv").write_text(
+        "filename\tacq_time\n"
+        "anat/sub-01_ses-01_T1w.nii.gz\t2021-01-01T10:00:00.000000Z\n"
+        "anat/sub-01_ses-01_T2w.nii.gz\t2021-01-01T10:05:00.000000Z\n",
+        encoding="utf-8",
+    )
+
+    meta_01 = BIDSPath(
+        subject="01", session="01", datatype="anat", suffix="T1w", root=bids_root
+    ).read_metadata()
+    assert meta_01["sidecar"] == {"FlipAngle": 9}
+    assert meta_01["scans"] == [
+        {
+            "filename": "anat/sub-01_ses-01_T1w.nii.gz",
+            "acq_time": datetime(2021, 1, 1, 10, tzinfo=UTC),
+        }
+    ]
+
+    # ses-anat: anat/-only
+    ses_anat = bids_root / "sub-01" / "ses-anat" / "anat"
+    ses_anat.mkdir(parents=True)
+    (ses_anat / "sub-01_ses-anat_T1w.nii.gz").write_text("")
+    _write_json(ses_anat / "sub-01_ses-anat_T1w.json", {"FlipAngle": 12})
+    (bids_root / "sub-01" / "ses-anat" / "sub-01_ses-anat_scans.tsv").write_text(
+        "filename\tacq_time\n"
+        "anat/sub-01_ses-anat_T1w.nii.gz\t2021-01-02T11:00:00.000000Z\n",
+        encoding="utf-8",
+    )
+
+    meta_anat = BIDSPath(
+        subject="01", session="anat", datatype="anat", suffix="T1w", root=bids_root
+    ).read_metadata()
+    assert meta_anat["sidecar"] == {"FlipAngle": 12}
+    assert meta_anat["scans"] == [
+        {
+            "filename": "anat/sub-01_ses-anat_T1w.nii.gz",
+            "acq_time": datetime(2021, 1, 2, 11, tzinfo=UTC),
+        }
+    ]
+
+    # Asking for suffix=None (extension=".vhdr") in an anat/-only session raises
+    with pytest.raises(ValueError, match="No electrophysiological data found"):
+        BIDSPath(
+            subject="01", session="anat", extension=".vhdr", root=bids_root
         ).read_metadata()
 
 

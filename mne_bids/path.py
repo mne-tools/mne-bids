@@ -1446,17 +1446,17 @@ class BIDSPath:
             * ``"sidecar"``: dict
                 Sidecar metadata, as returned by
                 :meth:`read_sidecar(inherit=True) <mne_bids.BIDSPath.read_sidecar>`.
-            * ``"participant"``: list of dicts
-                This participant's row from `participants.tsv`_ (a
-                single-row list, empty when there is none).
-            * ``"session"``: list of dicts
-                This session's row from `sessions.tsv`_ (a single-row
-                list, empty when there is none).
-            * ``"scans"``: list of dicts
-                Rows from `scans.tsv`_ for the recording file(s) matching
-                this path: one row for a fully specified path, every
-                matching row for an underspecified one; with no session
-                in the path, rows are collected from all sessions.
+            * ``"participant"``: dict | None
+                This participant's row from `participants.tsv`_, or ``None``
+                when absent.
+            * ``"session"``: dict | None
+                This session's row from `sessions.tsv`_, or ``None`` when
+                absent.
+            * ``"scans"``: list of dict
+                Row(s) from `scans.tsv`_ for the resolved recording: a single
+                row normally, multiple rows only for split recordings (when
+                ``split`` is ``None``), or ``[]`` when ``scans.tsv`` is absent
+                or the recording is unlisted (which emits a warning).
             * ``"data_dictionary"``: dict
                 Column descriptions from the inherited ``participants.json``,
                 ``sessions.json``, and ``scans.json`` sidecars, keyed by
@@ -1470,150 +1470,115 @@ class BIDSPath:
         -----
         .. versionadded:: 0.21
 
-        The `scans.tsv`_ and `sessions.tsv`_ files are optional in BIDS, so
-        missing files or rows return empty entries instead of raising; an
-        unset ``root`` or a path whose datatype cannot be inferred still
-        raises. Only ``"scans"`` needs this path to resolve to recording
-        files; an underspecified path that matches several recordings
-        returns every matching row (with a warning) while the remaining
-        entries are still read. A split recording returns the row of
-        every split, and a recording that exists but is not listed in
-        ``scans.tsv`` warns instead of returning empty ``"scans"``.
+        A single call resolves to exactly one recording on disk: ``root`` and
+        ``subject`` must be set (and ``session`` when ``ses-*`` directories
+        exist), and the path must match a unique recording (raising
+        ``FileNotFoundError`` if none match or ``RuntimeError`` if multiple
+        recordings match).
+
+        The `participants.tsv`_, `sessions.tsv`_, and `scans.tsv`_ files are
+        optional in BIDS, so missing files or rows return ``None`` / ``[]``
+        instead of raising; a recording that exists on disk but is not listed
+        in ``scans.tsv`` emits a warning.
         """
         if self.root is None:
             raise ValueError("The root of the BIDSPath must be set to read metadata.")
+        if self.subject is None:
+            raise ValueError(
+                "The subject of the BIDSPath must be set to read metadata. "
+                "Please specify 'subject' (and any other entities needed to "
+                "identify a single recording)."
+            )
         bp = (
             self.copy().update(datatype=self.suffix)
-            if self.datatype is None and self.suffix in ALLOWED_DATATYPES
+            if self.datatype is None and self.suffix in _BIDS_DATATYPES
             else self
         )
         root, sub, ses = bp.root, bp.subject, bp.session
-        if bp.datatype is None and sub and ses and (bp.suffix or bp.extension):
+        if ses is None:
+            subj_dir = root / f"sub-{sub}"
+            try:
+                with os.scandir(subj_dir) as entries:
+                    ses_dirs = sorted(
+                        e.name
+                        for e in entries
+                        if e.name.startswith("ses-") and e.is_dir()
+                    )
+            except FileNotFoundError:
+                ses_dirs = []
+            if ses_dirs:
+                raise ValueError(
+                    f"Subject 'sub-{sub}' has session directories "
+                    f"({', '.join(ses_dirs)}); please specify 'session' in "
+                    "the BIDSPath to resolve a single recording."
+                )
+        if bp.datatype is None:
             # Resolve the datatype once, from the disk layout, so that
             # every entry below (scans rows, sidecar) uses the same one;
             # an uninferred datatype raises here instead of in read_sidecar
             bp = bp.copy().update(datatype=_infer_datatype(root=root, sub=sub, ses=ses))
         with _share_dir_listings():
+            rec_fpath = _resolve_single_recording(bp)
+            rec_entities = {
+                k: v
+                for k, v in get_entities_from_fname(
+                    rec_fpath.name, on_error="ignore"
+                ).items()
+                if v is not None and k in ALLOWED_PATH_ENTITIES_SHORT.values()
+            }
+            rec_suffix, _ = _path_suffix_and_ext(rec_fpath)
+            sidecar_bp = bp.copy().update(
+                check=False,
+                **rec_entities,
+                suffix=rec_suffix or bp.suffix,
+            )
+            scans_file = bp.find_matching_sidecar(
+                suffix="scans", extension=".tsv", on_error="ignore"
+            )
+            scan_rows = []
+            if scans_file is not None:
+                rows = _read_tsv_rows(scans_file, "filename", cache=False)
+                fnames = [Path(k) for k in rows]
+                ind, _ = _find_scan_row(
+                    fnames, rec_fpath, bp.datatype, scans_file.parent
+                )
+                if ind is not None:
+                    inds = {ind}
+                    if bp.split is None:
+                        key = re.sub(r"_split-\d+", "", fnames[ind].as_posix())
+                        inds = {
+                            i
+                            for i, f in enumerate(fnames)
+                            if re.sub(r"_split-\d+", "", f.as_posix()) == key
+                        }
+                else:
+                    warn(f"{rec_fpath.name} is not listed in {scans_file.name}.")
+                    inds = set()
+                vals = list(rows.values())
+                scan_rows = [vals[i].copy() for i in sorted(inds)]
+
             participants = root / "participants.tsv"
             sessions = (
                 BIDSPath(
                     subject=sub, suffix="sessions", extension=".tsv", root=root
                 ).fpath
-                if sub and ses
+                if ses is not None
                 else None
             )
-            # scans.tsv is optional in BIDS
-            targets = []
-            if sub and (bp.datatype or bp.suffix or bp.extension):
-                if ses:
-                    if (
-                        scans := bp.find_matching_sidecar(
-                            suffix="scans", extension=".tsv", on_error="ignore"
-                        )
-                    ) is not None:
-                        targets = [(scans, bp)]
-                else:
-                    # No session: collect every session's scans.tsv
-                    subj_dir = root / f"sub-{sub}"
-                    subj_scans = subj_dir / f"sub-{sub}_scans.tsv"
-                    if _sidecar_is_file(subj_scans, root):
-                        targets.append((subj_scans, bp))
-                    entries = _listed(subj_dir)
-                    names = (
-                        entries.keys()
-                        if entries is not None
-                        else [e.name for e in subj_dir.iterdir()]
-                        if subj_dir.is_dir()
-                        else []
-                    )
-                    for label in sorted(
-                        n.removeprefix("ses-") for n in names if n.startswith("ses-")
-                    ):
-                        f = BIDSPath(
-                            subject=sub,
-                            session=label,
-                            suffix="scans",
-                            extension=".tsv",
-                            root=root,
-                        ).fpath
-                        if _sidecar_is_file(f, root):
-                            targets.append((f, bp.copy().update(session=label)))
-            scan_rows = []
-            for scans_file, scoped in targets:
-                try:
-                    rec_fpaths = [scoped.fpath]
-                    if not rec_fpaths[0].exists():
-                        # With a suffix, .fpath does not search the disk
-                        # for an underspecified path: retry without it
-                        found = scoped.copy().update(suffix=None).fpath
-                        if found.exists():
-                            rec_fpaths = [found]
-                except RuntimeError:
-                    # .fpath only raises for an underspecified path
-                    # matching more than one recording file: return
-                    # every matching row instead of picking one. Other
-                    # RuntimeErrors (e.g. several datatypes) propagate.
-                    rec_fpaths = [
-                        Path(p)
-                        for p in _get_matching_bidspaths_from_filesystem(
-                            scoped.copy().update(suffix=None)
-                        )
-                    ]
-                    warn(
-                        "The BIDSPath matches more than one recording "
-                        "file; returning every matching 'scans' row."
-                    )
-                if bp.datatype is None and rec_fpaths and rec_fpaths[0].exists():
-                    # e.g. a session-less, extension-only path: reuse
-                    # the datatype of the recording found on disk
-                    if (dtype := rec_fpaths[0].parent.name) in ALLOWED_DATATYPES:
-                        bp = bp.copy().update(datatype=dtype)
-                rows = _read_tsv_rows(scans_file, "filename", cache=False)
-                fnames = [Path(k) for k in rows]
-                inds = {
-                    ind
-                    for rec in rec_fpaths
-                    if (
-                        ind := _find_scan_row(
-                            fnames, rec, scoped.datatype, scans_file.parent
-                        )[0]
-                    )
-                    is not None
-                }
-                if inds:
-                    # A split recording's rows all belong to it: .fpath
-                    # resolves only the first split, so expand to every
-                    # row that differs only by the split entity
-                    keys = {
-                        re.sub(r"_split-\d+", "", fnames[i].as_posix()) for i in inds
-                    }
-                    inds = {
-                        i
-                        for i, f in enumerate(fnames)
-                        if re.sub(r"_split-\d+", "", f.as_posix()) in keys
-                    }
-                elif found_rec := [r for r in rec_fpaths if r.exists()]:
-                    warn(f"{found_rec[0].name} is not listed in {scans_file.name}.")
-                vals = list(rows.values())
-                scan_rows += [vals[i].copy() for i in sorted(inds)]
             prow = (
                 _read_tsv_rows(participants, "participant_id", "sub-").get(sub)
-                if sub and participants.is_file()
+                if participants.is_file()
                 else None
             )
             srow = (
                 _read_tsv_rows(sessions, "session_id", "ses-").get(ses)
-                if sessions and _sidecar_is_file(sessions, root)
+                if sessions is not None and _sidecar_is_file(sessions, root)
                 else None
             )
             return dict(
-                sidecar=(
-                    bp.read_sidecar(inherit=True, on_error="ignore")
-                    if bp.datatype is not None
-                    else {}
-                ),
-                participant=[prow.copy()] if prow is not None else [],
-                session=[srow.copy()] if srow is not None else [],
+                sidecar=sidecar_bp.read_sidecar(inherit=True, on_error="ignore"),
+                participant=prow.copy() if prow is not None else None,
+                session=srow.copy() if srow is not None else None,
                 scans=scan_rows,
                 data_dictionary={
                     key: bp.read_sidecar(suffix, inherit=True, on_error="ignore")
@@ -2504,6 +2469,98 @@ _SCAN_COMPANIONS = (
     (".lay", ".dat"),
     (".pdf", ""),
 )
+
+
+_TSV_DATA_SUFFIXES = frozenset(
+    {
+        "channels",
+        "events",
+        "electrodes",
+        "optodes",
+        "physio",
+        "stim",
+        "motion",
+        "beh",
+    }
+)
+_COMPANION_EXTS = frozenset({".eeg", ".vmrk", ".fdt", ".dat"})
+
+
+def _path_suffix_and_ext(fpath):
+    """Extract BIDS suffix and extension from a file path."""
+    stem, ext = _parse_ext(Path(fpath))
+    tail = stem.name.rsplit("_", 1)[-1] if "_" in stem.name else ""
+    suf = tail if tail and "-" not in tail else None
+    return suf, ext
+
+
+def _resolve_single_recording(bp):
+    """Resolve ``bp`` to a single recording path on disk, or raise."""
+    if bp.suffix is not None and bp.extension is not None and bp.fpath.exists():
+        return bp.fpath
+    if bp.extension in (".ds", ".pdf"):
+        try:
+            fpath = bp.fpath
+        except RuntimeError:
+            fpath = None
+        if fpath is not None and fpath.exists():
+            return fpath
+
+    candidates = [
+        Path(p)
+        for p in _get_matching_bidspaths_from_filesystem(bp.copy().update(suffix=None))
+    ]
+    filtered = []
+    for p in candidates:
+        suf, ext = _path_suffix_and_ext(p)
+        if bp.suffix is not None and suf != bp.suffix:
+            continue
+        if bp.extension is not None:
+            if ext != bp.extension:
+                continue
+        else:
+            if ext == ".json":
+                continue
+            if ext in (".tsv", ".tsv.gz") and not (
+                bp.datatype == "motion" or bp.suffix in _TSV_DATA_SUFFIXES
+            ):
+                continue
+        filtered.append((p, ext))
+
+    if bp.extension is None and bp.datatype in ALLOWED_DATATYPE_EXTENSIONS:
+        if bp.suffix is None or bp.suffix in ALLOWED_DATATYPES:
+            allowed_exts = ALLOWED_DATATYPE_EXTENSIONS[bp.datatype]
+            primary = [(p, ext) for p, ext in filtered if ext in allowed_exts]
+            if primary:
+                filtered = primary
+            else:
+                non_companion = [
+                    (p, ext) for p, ext in filtered if ext not in _COMPANION_EXTS
+                ]
+                if non_companion:
+                    filtered = non_companion
+
+    matches = sorted({p for p, _ in filtered})
+    if bp.split is None:
+        grouped = {}
+        for p in matches:
+            key = re.sub(r"_split-\d+", "", p.as_posix())
+            grouped.setdefault(key, p)
+        matches = list(grouped.values())
+
+    if not matches:
+        raise FileNotFoundError(
+            f"No recording file found matching {bp!r}. "
+            "Please check the path or specify valid BIDSPath entities."
+        )
+    if len(matches) > 1:
+        found_str = "\n".join(f"    {p}" for p in matches)
+        raise RuntimeError(
+            f"Found {len(matches)} recordings matching {bp!r}:\n{found_str}\n"
+            "Please specify additional BIDSPath entities (such as task, run, "
+            "acquisition, or extension) to resolve a single recording."
+        )
+    return matches[0]
 
 
 def _find_scan_row(fnames, rec_fpath, datatype, scans_dir=None):
