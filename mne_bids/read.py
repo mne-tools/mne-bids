@@ -16,7 +16,13 @@ from pathlib import Path
 import mne
 import numpy as np
 from mne import events_from_annotations, io, pick_channels_regexp, read_events
-from mne.utils import _validate_type, check_version, get_subjects_dir, logger
+from mne.utils import (
+    _check_option,
+    _validate_type,
+    check_version,
+    get_subjects_dir,
+    logger,
+)
 
 from mne_bids._fileio import _open_lock
 from mne_bids.config import (
@@ -1504,8 +1510,9 @@ def read_raw_bids(
 
     # infer the datatype and suffix if they are not present in the BIDSPath
     if datatype is None:
-        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses)
+        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses, suffix=suffix)
         bids_path.update(datatype=datatype)
+    _check_option("bids_path.datatype", datatype, EPHY_ALLOWED_DATATYPES)
     if suffix is None:
         bids_path.update(suffix=datatype)
 
@@ -1755,9 +1762,13 @@ def read_epochs_bids(
     if bids_path.datatype is None:
         bids_path.update(
             datatype=_infer_datatype(
-                root=bids_path.root, sub=bids_path.subject, ses=bids_path.session
+                root=bids_path.root,
+                sub=bids_path.subject,
+                ses=bids_path.session,
+                suffix=bids_path.suffix,
             )
         )
+    _check_option("bids_path.datatype", bids_path.datatype, EPHY_ALLOWED_DATATYPES)
     if bids_path.suffix is None:
         bids_path.update(suffix=bids_path.datatype)
 
