@@ -32,6 +32,8 @@ inspect BIDS-formatted data.
 # -------
 # We are importing everything we need for this example:
 
+import pprint
+
 import openneuro
 from mne.datasets import sample
 
@@ -182,7 +184,7 @@ bids_path
 # for this recording from ``participants.{json, tsv}``,
 # ``<match>_sessions.{json,tsv}`` and ``<match>_scans.{json, tsv}`` files:
 
-bids_path.read_metadata()
+pprint.pprint(bids_path.read_metadata(), width=1)
 
 # %%
 # Read the data
