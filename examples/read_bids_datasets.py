@@ -184,7 +184,7 @@ bids_path
 # for this recording from ``participants.{json, tsv}``,
 # ``<match>_sessions.{json,tsv}`` and ``<match>_scans.{json, tsv}`` files:
 
-pprint.pprint(bids_path.read_metadata(), width=1)
+pprint.pprint(bids_path.read_metadata(), sort_dicts=False)
 
 # %%
 # Read the data
