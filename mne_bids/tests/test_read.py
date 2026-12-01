@@ -2864,3 +2864,20 @@ def test_reserved_events_columns_keep_hed_and_existing_columns(tmp_path):
         {"events_description": "kept", "events_description_1": "left"}
     ]
     assert _assemble_hed_from_sidecar(events_dict, sidecar) == ["Left-side-of"]
+
+
+def test_read_non_ephys_rejected(tmp_path):
+    """Test read_raw_bids and read_epochs_bids reject non-ephys datatypes."""
+    for rel in (
+        "anat/sub-01_ses-01_T1w.nii.gz",
+        "eeg/sub-01_ses-01_task-rest_eeg.vhdr",
+    ):
+        f = tmp_path / "sub-01" / "ses-01" / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.touch()
+    bp = BIDSPath(subject="01", session="01", task="rest", suffix="T1w", root=tmp_path)
+    for func in (read_raw_bids, read_epochs_bids):
+        with pytest.raises(
+            ValueError, match="Invalid value for the 'bids_path.datatype'"
+        ):
+            func(bp)
