@@ -3068,16 +3068,24 @@ def test_read_metadata(tmp_path):
                     ).read_metadata()
         finally:
             subj_dir.chmod(0o755)
-    # Several datatypes without one in the path: datatype error propagates
-    (bids_root / "sub-01" / "ses-eeg" / "meg").mkdir()
-    with pytest.raises(RuntimeError, match="more than one recording datatype"):
+    # Multiple datatypes with recordings in both raises; extension disambiguates
+    meg_dir = bids_root / "sub-01" / "ses-eeg" / "meg"
+    meg_dir.mkdir()
+    (meg_dir / "sub-01_ses-eeg_task-rest_meg.fif").write_text("")
+    with pytest.raises(RuntimeError, match="Found 2 recordings matching"):
+        BIDSPath(
+            subject="01", session="eeg", task="rest", root=bids_root
+        ).read_metadata()
+    assert (
         BIDSPath(
             subject="01", session="eeg", extension=".vhdr", root=bids_root
-        ).read_metadata()
-    no_ephys_dir = bids_root / "sub-99" / "ses-eeg"
-    no_ephys_dir.mkdir(parents=True)
-    (no_ephys_dir / "sub-99_ses-eeg_scans.tsv").write_text("filename\tacq_time\n")
-    with pytest.raises(ValueError, match="No electrophysiological data found"):
+        ).read_metadata()["scans"]
+        == meta["scans"]
+    )
+    no_rec_dir = bids_root / "sub-99" / "ses-eeg"
+    no_rec_dir.mkdir(parents=True)
+    (no_rec_dir / "sub-99_ses-eeg_scans.tsv").write_text("filename\tacq_time\n")
+    with pytest.raises(FileNotFoundError, match="No recording file found"):
         BIDSPath(
             subject="99", session="eeg", extension=".vhdr", root=bids_root
         ).read_metadata()
@@ -3120,7 +3128,7 @@ def test_read_metadata_non_ephys(tmp_path):
     )
 
     meta_01 = BIDSPath(
-        subject="01", session="01", datatype="anat", suffix="T1w", root=bids_root
+        subject="01", session="01", suffix="T1w", root=bids_root
     ).read_metadata()
     assert meta_01["sidecar"] == {"FlipAngle": 9}
     assert meta_01["scans"] == [
@@ -3142,7 +3150,7 @@ def test_read_metadata_non_ephys(tmp_path):
     )
 
     meta_anat = BIDSPath(
-        subject="01", session="anat", datatype="anat", suffix="T1w", root=bids_root
+        subject="01", session="anat", suffix="T1w", root=bids_root
     ).read_metadata()
     assert meta_anat["sidecar"] == {"FlipAngle": 12}
     assert meta_anat["scans"] == [
@@ -3152,8 +3160,8 @@ def test_read_metadata_non_ephys(tmp_path):
         }
     ]
 
-    # Asking for suffix=None (extension=".vhdr") in an anat/-only session raises
-    with pytest.raises(ValueError, match="No electrophysiological data found"):
+    # Asking for extension=".vhdr" in an anat/-only session finds no recording
+    with pytest.raises(FileNotFoundError, match="No recording file found"):
         BIDSPath(
             subject="01", session="anat", extension=".vhdr", root=bids_root
         ).read_metadata()

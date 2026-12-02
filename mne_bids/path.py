@@ -1495,30 +1495,10 @@ class BIDSPath:
             else self
         )
         root, sub, ses = bp.root, bp.subject, bp.session
-        if ses is None:
-            subj_dir = root / f"sub-{sub}"
-            try:
-                with os.scandir(subj_dir) as entries:
-                    ses_dirs = sorted(
-                        e.name
-                        for e in entries
-                        if e.name.startswith("ses-") and e.is_dir()
-                    )
-            except FileNotFoundError:
-                ses_dirs = []
-            if ses_dirs:
-                raise ValueError(
-                    f"Subject 'sub-{sub}' has session directories "
-                    f"({', '.join(ses_dirs)}); please specify 'session' in "
-                    "the BIDSPath to resolve a single recording."
-                )
-        if bp.datatype is None:
-            # Resolve the datatype once, from the disk layout, so that
-            # every entry below (scans rows, sidecar) uses the same one;
-            # an uninferred datatype raises here instead of in read_sidecar
-            bp = bp.copy().update(datatype=_infer_datatype(root=root, sub=sub, ses=ses))
         with _share_dir_listings():
             rec_fpath = _resolve_single_recording(bp)
+            if bp.datatype is None and rec_fpath.parent.name in _BIDS_DATATYPES:
+                bp = bp.copy().update(datatype=rec_fpath.parent.name)
             rec_entities = {
                 k: v
                 for k, v in get_entities_from_fname(
@@ -1526,11 +1506,11 @@ class BIDSPath:
                 ).items()
                 if v is not None and k in ALLOWED_PATH_ENTITIES_SHORT.values()
             }
-            rec_suffix, _ = _path_suffix_and_ext(rec_fpath)
+            rec_suffix = rec_fpath.name.partition(".")[0].rsplit("_", 1)[-1]
             sidecar_bp = bp.copy().update(
                 check=False,
                 **rec_entities,
-                suffix=rec_suffix or bp.suffix,
+                suffix=rec_suffix if "-" not in rec_suffix else bp.suffix,
             )
             scans_file = bp.find_matching_sidecar(
                 suffix="scans", extension=".tsv", on_error="ignore"
@@ -2471,81 +2451,66 @@ _SCAN_COMPANIONS = (
 )
 
 
-_TSV_DATA_SUFFIXES = frozenset(
-    {
-        "channels",
-        "events",
-        "electrodes",
-        "optodes",
-        "physio",
-        "stim",
-        "motion",
-        "beh",
-    }
-)
 _COMPANION_EXTS = frozenset({".eeg", ".vmrk", ".fdt", ".dat"})
-
-
-def _path_suffix_and_ext(fpath):
-    """Extract BIDS suffix and extension from a file path."""
-    stem, ext = _parse_ext(Path(fpath))
-    tail = stem.name.rsplit("_", 1)[-1] if "_" in stem.name else ""
-    suf = tail if tail and "-" not in tail else None
-    return suf, ext
 
 
 def _resolve_single_recording(bp):
     """Resolve ``bp`` to a single recording path on disk, or raise."""
-    if bp.suffix is not None and bp.extension is not None and bp.fpath.exists():
-        return bp.fpath
-    if bp.extension in (".ds", ".pdf"):
-        try:
-            fpath = bp.fpath
-        except RuntimeError:
-            fpath = None
-        if fpath is not None and fpath.exists():
-            return fpath
+    if bp.datatype and bp.suffix and bp.extension and (fpath := bp.fpath).exists():
+        return fpath
 
-    candidates = [
-        Path(p)
-        for p in _get_matching_bidspaths_from_filesystem(bp.copy().update(suffix=None))
-    ]
-    filtered = []
-    for p in candidates:
-        suf, ext = _path_suffix_and_ext(p)
-        if bp.suffix is not None and suf != bp.suffix:
-            continue
-        if bp.extension is not None:
-            if ext != bp.extension:
-                continue
-        else:
-            if ext == ".json":
-                continue
-            if ext in (".tsv", ".tsv.gz") and not (
-                bp.datatype == "motion" or bp.suffix in _TSV_DATA_SUFFIXES
-            ):
-                continue
-        filtered.append((p, ext))
+    base = bp.root / f"sub-{bp.subject}"
+    if bp.session is not None:
+        base = base / f"ses-{bp.session}"
+    try:
+        with os.scandir(base) as it:
+            entries = [e for e in it if not e.name.startswith(".")]
+    except FileNotFoundError:
+        entries = []
+    if bp.session is None and (
+        ses_dirs := sorted(
+            e.name for e in entries if e.name.startswith("ses-") and e.is_dir()
+        )
+    ):
+        raise ValueError(
+            f"Subject 'sub-{bp.subject}' has session directories "
+            f"({', '.join(ses_dirs)}); please specify 'session' in "
+            "the BIDSPath to resolve a single recording."
+        )
 
-    if bp.extension is None and bp.datatype in ALLOWED_DATATYPE_EXTENSIONS:
-        if bp.suffix is None or bp.suffix in ALLOWED_DATATYPES:
-            allowed_exts = ALLOWED_DATATYPE_EXTENSIONS[bp.datatype]
-            primary = [(p, ext) for p, ext in filtered if ext in allowed_exts]
-            if primary:
-                filtered = primary
-            else:
-                non_companion = [
-                    (p, ext) for p, ext in filtered if ext not in _COMPANION_EXTS
-                ]
-                if non_companion:
-                    filtered = non_companion
+    dtypes = (bp.datatype,) if bp.datatype is not None else _BIDS_DATATYPES
+    fpaths = []
+    for e in entries:
+        if e.is_dir() and e.name in dtypes:
+            with os.scandir(e.path) as it:
+                for f in it:
+                    name = f.name
+                    if (
+                        not name.startswith(".")
+                        and "." in name
+                        and (f.is_file() or name.endswith((".ds", ".mefd", ".pdf")))
+                        and (bp.extension == ".json" or not name.endswith(".json"))
+                    ):
+                        fpaths.append(Path(f.path))
 
-    matches = sorted({p for p, _ in filtered})
+    matches = _filter_fnames(
+        fpaths,
+        suffix=bp.suffix,
+        extension=bp.extension,
+        **{k: v for k, v in bp.entities.items() if v is not None},
+    )
+    if bp.suffix is None:
+        matches = [
+            p
+            for p in matches
+            if p.name.partition(".")[0].rsplit("_", 1)[-1] == p.parent.name
+        ]
+    if bp.extension is None:
+        matches = [p for p in matches if _parse_ext(p)[1] not in _COMPANION_EXTS]
     if bp.split is None:
         grouped = {}
         for p in matches:
-            key = re.sub(r"_split-\d+", "", p.as_posix())
-            grouped.setdefault(key, p)
+            grouped.setdefault(re.sub(r"_split-\d+", "", p.as_posix()), p)
         matches = list(grouped.values())
 
     if not matches:
