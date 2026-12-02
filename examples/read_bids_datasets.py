@@ -190,7 +190,7 @@ pprint.pprint(bids_path.read_metadata(), sort_dicts=False)
 # Read the data
 # -------------
 #
-# Finally, Let's read the data! It's just a single line of code:
+# Finally, let's read the data! It's just a single line of code:
 
 raw = read_raw_bids(bids_path=bids_path, verbose=False)
 

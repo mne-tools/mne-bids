@@ -3160,6 +3160,33 @@ def test_read_metadata_non_ephys(tmp_path):
         }
     ]
 
+    # datatype="anat" without suffix resolves when unique; .json is not a recording
+    assert (
+        BIDSPath(
+            subject="01", session="anat", datatype="anat", root=bids_root
+        ).read_metadata()
+        == meta_anat
+    )
+    with pytest.raises(RuntimeError, match="Found 3 recordings matching"):
+        BIDSPath(subject="01", session="01", root=bids_root).read_metadata()
+    with pytest.raises(FileNotFoundError, match="No recording file found"):
+        BIDSPath(
+            subject="01",
+            session="anat",
+            datatype="anat",
+            suffix="T1w",
+            extension=".json",
+            root=bids_root,
+        ).read_metadata()
+    # dwi with .bval/.bvec companions resolves uniquely to .nii.gz
+    dwi_dir = bids_root / "sub-01" / "ses-dwi" / "dwi"
+    dwi_dir.mkdir(parents=True)
+    for ext in (".nii.gz", ".bval", ".bvec"):
+        (dwi_dir / f"sub-01_ses-dwi_dwi{ext}").write_text("")
+    _write_json(dwi_dir / "sub-01_ses-dwi_dwi.json", {"EchoTime": 0.08})
+    assert BIDSPath(
+        subject="01", session="dwi", datatype="dwi", root=bids_root
+    ).read_metadata()["sidecar"] == {"EchoTime": 0.08}
     # Asking for extension=".vhdr" in an anat/-only session finds no recording
     with pytest.raises(FileNotFoundError, match="No recording file found"):
         BIDSPath(

@@ -35,6 +35,7 @@ from mne_bids.config import (
     ALLOWED_PATH_ENTITIES_SHORT,
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
+    EPHY_ALLOWED_DATATYPES,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -1496,22 +1497,25 @@ class BIDSPath:
         )
         root, sub, ses = bp.root, bp.subject, bp.session
         with _share_dir_listings():
-            rec_fpath = _resolve_single_recording(bp)
-            if bp.datatype is None and rec_fpath.parent.name in _BIDS_DATATYPES:
-                bp = bp.copy().update(datatype=rec_fpath.parent.name)
-            rec_entities = {
-                k: v
-                for k, v in get_entities_from_fname(
-                    rec_fpath.name, on_error="ignore"
-                ).items()
-                if v is not None and k in ALLOWED_PATH_ENTITIES_SHORT.values()
-            }
-            rec_suffix = rec_fpath.name.partition(".")[0].rsplit("_", 1)[-1]
-            sidecar_bp = bp.copy().update(
-                check=False,
-                **rec_entities,
-                suffix=rec_suffix if "-" not in rec_suffix else bp.suffix,
-            )
+            rec_fpath, exact = _resolve_single_recording(bp)
+            if exact:
+                sidecar_bp = bp
+            else:
+                if bp.datatype is None and rec_fpath.parent.name in _BIDS_DATATYPES:
+                    bp = bp.copy().update(datatype=rec_fpath.parent.name)
+                rec_entities = {
+                    k: v
+                    for k, v in get_entities_from_fname(
+                        rec_fpath.name, on_error="ignore"
+                    ).items()
+                    if v is not None and k in ALLOWED_PATH_ENTITIES_SHORT.values()
+                }
+                rec_suffix = rec_fpath.name.partition(".")[0].rsplit("_", 1)[-1]
+                sidecar_bp = bp.copy().update(
+                    check=False,
+                    **rec_entities,
+                    suffix=rec_suffix if "-" not in rec_suffix else bp.suffix,
+                )
             scans_file = bp.find_matching_sidecar(
                 suffix="scans", extension=".tsv", on_error="ignore"
             )
@@ -1525,11 +1529,11 @@ class BIDSPath:
                 if ind is not None:
                     inds = {ind}
                     if bp.split is None:
-                        key = re.sub(r"_split-\d+", "", fnames[ind].as_posix())
+                        key = _SPLIT_RE.sub("", fnames[ind].as_posix())
                         inds = {
                             i
                             for i, f in enumerate(fnames)
-                            if re.sub(r"_split-\d+", "", f.as_posix()) == key
+                            if _SPLIT_RE.sub("", f.as_posix()) == key
                         }
                 else:
                     warn(f"{rec_fpath.name} is not listed in {scans_file.name}.")
@@ -2386,7 +2390,7 @@ def _find_matching_sidecar(
 
 def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=None):
     """Find all sidecar files that apply to a recording, from the root down."""
-    if bids_path.datatype is None and bids_path.suffix in ALLOWED_DATATYPES:
+    if bids_path.datatype is None and bids_path.suffix in _BIDS_DATATYPES:
         bids_path = bids_path.copy().update(datatype=bids_path.suffix)
     if bids_path.datatype is None and suffix not in (
         "participants",
@@ -2451,13 +2455,25 @@ _SCAN_COMPANIONS = (
 )
 
 
-_COMPANION_EXTS = frozenset({".eeg", ".vmrk", ".fdt", ".dat"})
+_COMPANION_EXTS = frozenset(
+    (*(e for _, *rest in _SCAN_COMPANIONS for e in rest if e), ".bval", ".bvec")
+)
+_SPLIT_RE = re.compile(r"_split-\d+")
+_SAME_SUFFIX_DATATYPES = frozenset(
+    (*EPHY_ALLOWED_DATATYPES, "beh", "dwi", "motion", "pet")
+)
 
 
 def _resolve_single_recording(bp):
     """Resolve ``bp`` to a single recording path on disk, or raise."""
-    if bp.datatype and bp.suffix and bp.extension and (fpath := bp.fpath).exists():
-        return fpath
+    if (
+        bp.datatype
+        and bp.suffix
+        and bp.extension
+        and bp.extension != ".json"
+        and (fpath := bp.fpath).exists()
+    ):
+        return fpath, True
 
     base = bp.root / f"sub-{bp.subject}"
     if bp.session is not None:
@@ -2489,7 +2505,7 @@ def _resolve_single_recording(bp):
                         not name.startswith(".")
                         and "." in name
                         and (f.is_file() or name.endswith((".ds", ".mefd", ".pdf")))
-                        and (bp.extension == ".json" or not name.endswith(".json"))
+                        and not name.endswith(".json")
                     ):
                         fpaths.append(Path(f.path))
 
@@ -2503,14 +2519,19 @@ def _resolve_single_recording(bp):
         matches = [
             p
             for p in matches
-            if p.name.partition(".")[0].rsplit("_", 1)[-1] == p.parent.name
+            if (
+                p.name.partition(".")[0].rsplit("_", 1)[-1] == p.parent.name
+                if p.parent.name in _SAME_SUFFIX_DATATYPES
+                else not p.name.endswith((".tsv", ".tsv.gz"))
+                and p.name.partition(".")[0].rsplit("_", 1)[-1] != "photo"
+            )
         ]
     if bp.extension is None:
         matches = [p for p in matches if _parse_ext(p)[1] not in _COMPANION_EXTS]
     if bp.split is None:
         grouped = {}
         for p in matches:
-            grouped.setdefault(re.sub(r"_split-\d+", "", p.as_posix()), p)
+            grouped.setdefault(_SPLIT_RE.sub("", p.as_posix()), p)
         matches = list(grouped.values())
 
     if not matches:
@@ -2525,7 +2546,7 @@ def _resolve_single_recording(bp):
             "Please specify additional BIDSPath entities (such as task, run, "
             "acquisition, or extension) to resolve a single recording."
         )
-    return matches[0]
+    return matches[0], False
 
 
 def _find_scan_row(fnames, rec_fpath, datatype, scans_dir=None):

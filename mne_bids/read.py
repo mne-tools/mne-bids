@@ -400,27 +400,18 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 else:
                     info_str = "subject handedness"
                 bad_key_vals.append((col_name, orig_value, info_str))
-        elif col_name in ("height", "weight"):
-            try:
-                value = float(value)
-            except (TypeError, ValueError):
-                value = None
         elif col_name == "age":
             age_days = _age_unit_days(participants_fname)
             if raw.info["meas_date"] is None or age_days is None:
                 value = None
             elif value is not None:
                 try:
-                    value = float(value)
                     value = (
                         raw.info["meas_date"]
                         - timedelta(days=int(np.ceil(age_days * value)))
                     ).date()
                 except (ValueError, OverflowError):
                     value = None
-        else:
-            if value == "n/a":
-                value = None
 
         # adjust keys to match MNE nomenclature
         key = col_name
