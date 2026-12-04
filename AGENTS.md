@@ -17,8 +17,9 @@ package maps them to and from BIDS.
 This package is a subsidiary of MNE-Python. Unless something below says otherwise, follow
 [MNE-Python's AGENTS.md](https://github.com/mne-tools/mne-python/blob/main/AGENTS.md)
 (read it rather than guessing): keep changes small, naming, numpydoc style, imports,
-deprecation policy, compact tests, license rules for adapted code, and in particular its
-[policy on AI assistance](https://github.com/mne-tools/mne-python/blob/main/CONTRIBUTING.md#policy-on-ai-assistance-in-contributions):
+deprecation policy, compact tests, license rules for adapted code, and its
+[policy on AI assistance](https://github.com/mne-tools/mne-python/blob/main/CONTRIBUTING.md#policy-on-ai-assistance-in-contributions).
+In this repository:
 
 - Work test-first: write (or extend) a test that fails for the right reason, then make it
   pass. Promote anything a throwaway script caught into a real test.
@@ -69,6 +70,74 @@ What does *not* carry over from MNE-Python:
   `mne_bids/tests/test_verbose.py` enforces.
 - PR titles start with `[MRG]` once ready for review (see the PR template), and the
   default branch is `main`.
+
+## Keep changes small and reuse what exists
+
+The first rules here restate MNE-Python's AGENTS.md, because they are the ones most often
+missed; its longer version and worked example apply too. A big diff is a cost, not an
+accomplishment: every public name is a contract the maintainers must support indefinitely,
+and every new line has to be reviewed for correctness. A small change that extends
+existing code is preferred over a large one that adds a parallel implementation, even if
+the large one works and is tested.
+
+- **Sketch before you generate.** For anything beyond a local fix, summarize the design in
+  a few sentences for the human you are working with, and confirm that it is the smallest
+  one that works before writing code.
+- **Stop and re-plan at roughly 150 new lines of implementation.** Growth past that, or
+  reaching for a new module, test file, or dependency, is a sign that the design is too
+  elaborate. Stop, tell the human, and offer the smaller version.
+- **YAGNI.** Do not add parameters, options, fallbacks, or extension points that the
+  request does not need. Hard-code the one behavior that is wanted; an option can be added
+  later when someone asks for it.
+- **DRY: one implementation of each piece of logic.** Do not write a second version of
+  something the package already has (entity parsing and matching, the inheritance
+  principle, resolving a path to a recording, extension splitting, tables of companion
+  files or suffixes). If the existing one falls short, fix or generalize it in place so
+  there is one place to get it right.
+- **Know the existing entry points.** Look in the public API first (`doc/api.rst`), then
+  at private helpers. For locating files: `BIDSPath.fpath` (one path to one recording),
+  `BIDSPath.match` and `find_matching_paths` (everything like this),
+  `BIDSPath.find_matching_sidecar` (inheritance, with `inherit` and `candidates`), and
+  `get_entities_from_fname` (parsing).
+- **Compose first.** Try to write the feature as a short composition of existing public
+  functions. If that gets close, the differences are the work: each one is a bug to fix
+  or an option to add in the existing function, where every caller benefits. Report them
+  to the human rather than writing new code around them.
+- **Keep "find the files" separate from "do something with one file".** Functions that
+  read or describe a recording take a path that resolves to exactly one recording and
+  raise otherwise; users who want many loop over `BIDSPath.match()` or
+  `find_matching_paths()`.
+- **Add to an existing test before writing a new one.** Extend a test (ideally a
+  parametrized one) that already builds the objects you need, then the existing test
+  module for that code, and only then write a new test function or file.
+- **Act on review.** When a reviewer asks for an existing function to be used in place of
+  a new helper, do that and delete the helper, or tell the human specifically what the
+  existing function cannot do. Do not keep the helper under another name or shape.
+- **Account for new code.** When handing work back, tell the human which existing
+  functions you considered, what each could not do, and how many lines the change adds
+  outside of tests, so they can put that in the PR description. If you cannot say why new
+  code was needed, it probably was not.
+
+## Boundaries
+
+Ask the human first before:
+
+- adding or bumping a dependency, or changing minimum supported versions;
+- editing CI or tooling configuration (`.github/workflows/`, `.circleci/`,
+  `.pre-commit-config.yaml`);
+- adding, renaming, or removing public API (including new parameters or keyword values),
+  or deprecating anything.
+
+Never:
+
+- add AI co-authorship trailers (`Co-Authored-By:` for Claude, Copilot, Cursor, or any
+  other tool) to commits, or make a bot the commit author; the human opening the PR is the
+  author and discloses AI use in the PR description instead;
+- skip, `xfail`, loosen, or delete an existing test to make a change pass;
+- bypass hooks (`git commit --no-verify`) or silence warnings or lint rules instead of
+  fixing them;
+- commit data files or large binaries;
+- adapt code whose license is not BSD-compatible or cannot be determined.
 
 ## Things to know
 
