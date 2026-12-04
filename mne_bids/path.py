@@ -37,7 +37,14 @@ from mne_bids.config import (
     ENTITY_VALUE_TYPE,
     _get_readers,
 )
-from mne_bids.tsv_handler import _detect_file_encoding, _drop, _from_tsv, _to_tsv
+from mne_bids.tsv_handler import (
+    _detect_file_encoding,
+    _drop,
+    _from_tsv,
+    _read_tsv_rows,
+    _to_tsv,
+    _typed_row,
+)
 from mne_bids.utils import (
     _check_empty_room_basename,
     _check_key_val,
@@ -1429,6 +1436,149 @@ class BIDSPath:
         suffix = suffix or self.suffix or self.datatype
         return _read_sidecar_json(self, suffix, on_error, inherit=inherit)
 
+    def read_metadata(self):
+        """Read the JSON sidecars and the data summary file rows of this path.
+
+        Returns
+        -------
+        metadata : dict
+            Dictionary containing BIDS metadata with the following keys:
+
+            * ``"sidecar"``: dict
+                Sidecar metadata, as returned by
+                :meth:`read_sidecar(inherit=True) <mne_bids.BIDSPath.read_sidecar>`.
+            * ``"participant"``: dict | None
+                This participant's row from `participants.tsv`_, or ``None``
+                when absent.
+            * ``"session"``: dict | None
+                This session's row from `sessions.tsv`_, or ``None`` when
+                absent.
+            * ``"scans"``: list of dict
+                Row(s) from `scans.tsv`_ for the resolved recording: a single
+                row normally, multiple rows only for split recordings (when
+                ``split`` is ``None``), or ``[]`` when ``scans.tsv`` is absent
+                or empty, or the recording is unlisted (which emits a warning).
+            * ``"data_dictionary"``: dict
+                Column descriptions from the inherited ``participants.json``,
+                ``sessions.json``, and ``scans.json`` sidecars, keyed by
+                ``"participant"``, ``"session"``, and ``"scans"``.
+
+            ``n/a`` values in TSV files become ``None``; ``acq_time`` values
+            become UTC datetimes (naive timestamps are interpreted in the
+            local timezone) and, in participant and session rows, ``age``,
+            ``height``, ``weight`` become floats. Values that cannot be
+            parsed (such as an ``age`` of ``89+``) stay strings.
+
+        Raises
+        ------
+        ValueError
+            If ``root`` or ``subject`` is not set.
+        FileNotFoundError
+            If no recording matching this path exists.
+        RuntimeError
+            If more than one recording matches this path.
+
+        Notes
+        -----
+        .. versionadded:: 0.21
+
+        This path must identify exactly one recording, which is found as
+        :attr:`fpath` finds it. If none or several recordings match, specify
+        more entities (such as ``session``, ``task``, ``run``, ``datatype``,
+        or ``extension``). To read metadata across multiple recordings,
+        iterate over :func:`~mne_bids.find_matching_paths` with recording
+        ``suffixes`` and ``extensions``.
+
+        The `participants.tsv`_, `sessions.tsv`_, and `scans.tsv`_ files are
+        optional in BIDS, so missing files or rows return ``None`` / ``[]``
+        instead of raising; a recording that exists on disk but is not listed
+        in ``scans.tsv`` emits a warning.
+        """
+        if self.root is None or self.subject is None:
+            raise ValueError(
+                "Both 'root' and 'subject' must be set on BIDSPath to read metadata."
+            )
+        bp = self
+        if bp.datatype is None and bp.suffix in _BIDS_DATATYPES:
+            bp = bp.copy().update(datatype=bp.suffix)
+
+        root = bp.root
+        with _share_dir_listings():
+            # TODO: without a datatype, fpath scans every subject (_infer_datatype
+            # calls get_datatypes(root)), which is slow; look in this subject only
+            rec_fpath = bp.fpath  # raises RuntimeError if several files match
+            if bp.split is None and not op.lexists(rec_fpath):
+                # MNE-Python renames X_meg.fif to X_split-01_meg.fif once it splits;
+                # fpath only tries split-01 when the suffix or extension is missing
+                split_fpath = bp.copy().update(split="01").fpath
+                rec_fpath = split_fpath if op.lexists(split_fpath) else rec_fpath
+            if not op.lexists(rec_fpath):  # a dangling link (git-annex) is fine
+                raise FileNotFoundError(
+                    f"No recording found for {self!r} (looked for {rec_fpath}). "
+                    "Please check the path, or specify more entities to identify "
+                    "a single recording."
+                )
+            # Do every lookup from the fully specified path of the recording
+            rec_bp = get_bids_path_from_fname(rec_fpath, check=False)
+
+            scans_file = rec_bp.find_matching_sidecar(
+                suffix="scans", extension=".tsv", on_error="ignore"
+            )
+            scan_rows = []
+            if scans_file is not None:
+                rows = _read_tsv_rows(scans_file, "filename", cache=False)
+                fnames = [Path(fname) for fname in rows]
+                ind, _ = _find_scan_row(
+                    fnames, rec_fpath, rec_bp.datatype, scans_file.parent
+                )
+                if ind is not None:
+                    inds = [ind]
+                    if self.split is None and rec_bp.split is not None:  # all splits
+                        key = _SPLIT_RE.sub("", fnames[ind].as_posix())
+                        inds = [
+                            i
+                            for i, fname in enumerate(fnames)
+                            if _SPLIT_RE.sub("", fname.as_posix()) == key
+                        ]
+                    vals = list(rows.values())
+                    scan_rows = [_typed_row(vals[i], numeric_cols=()) for i in inds]
+                elif rows:
+                    warn(f"{rec_fpath.name} is not listed in {scans_file.name}.")
+
+            sub, ses = rec_bp.subject, rec_bp.session
+            participant_row = None
+            participants_file = root / "participants.tsv"
+            if _sidecar_is_file(participants_file, root):
+                prows = _read_tsv_rows(participants_file, "participant_id")
+                prow = prows.get(f"sub-{sub}") or prows.get(sub)
+                if prow is not None:
+                    participant_row = _typed_row(prow)
+
+            session_row = None
+            if ses is not None:
+                sessions_file = root / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
+                if _sidecar_is_file(sessions_file, root):
+                    srows = _read_tsv_rows(sessions_file, "session_id")
+                    srow = srows.get(f"ses-{ses}") or srows.get(ses)
+                    if srow is not None:
+                        session_row = _typed_row(srow)
+
+            data_dictionary = {
+                key: rec_bp.read_sidecar(suffix, inherit=True, on_error="ignore")
+                for key, suffix in (
+                    ("participant", "participants"),
+                    ("session", "sessions"),
+                    ("scans", "scans"),
+                )
+            }
+            return dict(
+                sidecar=rec_bp.read_sidecar(inherit=True, on_error="ignore"),
+                participant=participant_row,
+                session=session_row,
+                scans=scan_rows,
+                data_dictionary=data_dictionary,
+            )
+
     @property
     def meg_calibration_fpath(self):
         """Find the matching Elekta/Neuromag/MEGIN fine-calibration file.
@@ -2297,6 +2447,30 @@ _ext_map = {  # these sidecar files should only ever have these extensions
     "coordsystem": ".json",
     "electrodes": ".tsv",
 }
+
+
+_SCAN_COMPANIONS = (  # files of one recording that scans.tsv may list instead
+    (".vhdr", ".eeg", ".vmrk"),
+    (".set", ".fdt"),
+    (".lay", ".dat"),
+    (".pdf", ""),
+)
+_SPLIT_RE = re.compile(r"_split-\d+")
+
+
+def _find_scan_row(fnames, rec_fpath, datatype, scans_dir=None):
+    """Find the row index in ``scans.tsv`` matching ``rec_fpath``."""
+    bases = [Path(datatype or "") / rec_fpath.name]
+    if scans_dir and rec_fpath.is_relative_to(scans_dir):
+        bases.insert(0, rec_fpath.relative_to(scans_dir))
+    exts = next(
+        (g for g in _SCAN_COMPANIONS if rec_fpath.suffix in g), (rec_fpath.suffix,)
+    )
+    for base in bases:
+        for ext in (base.suffix, *(e for e in exts if e != base.suffix)):
+            if (cand := base.with_suffix(ext)) in fnames:
+                return fnames.index(cand), cand
+    return None, bases[-1]
 
 
 _DIR_LISTINGS = contextvars.ContextVar("_DIR_LISTINGS", default=None)
