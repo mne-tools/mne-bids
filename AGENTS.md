@@ -70,6 +70,41 @@ What does *not* carry over from MNE-Python:
 - PR titles start with `[MRG]` once ready for review (see the PR template), and the
   default branch is `main`.
 
+## Reuse before you add
+
+Every public name is a contract the maintainers must support indefinitely, and every new
+line has to be reviewed for correctness. A small diff that extends existing code is
+preferred over a large one that adds a parallel implementation, even if the large one
+works and is tested.
+
+- Before writing code, find what already does the job or part of it: the public API first
+  (`doc/api.rst`), then private helpers. For locating files, that is `BIDSPath.fpath`
+  (one path to one recording), `BIDSPath.match` and `find_matching_paths` (everything
+  like this), `BIDSPath.find_matching_sidecar` (inheritance, with `inherit` and
+  `candidates`), and `get_entities_from_fname` (parsing).
+- Try to write the feature as a short composition of existing public functions first. If
+  that gets close, the differences are the work: each is a bug to fix or an option to add
+  in the existing function, where every caller benefits. Report them to the human rather
+  than writing new code around them.
+- Do not write a second implementation of logic the package already has (entity parsing
+  and matching, the inheritance principle, resolving a path to a recording, extension
+  splitting, tables of companion files or suffixes). If the existing one falls short, fix
+  it in place so there is one place to get it right.
+- Keep "find the files" and "do something with one file" separate. Functions that read or
+  describe a recording take a path that resolves to exactly one recording and raise
+  otherwise; users who want many loop over `BIDSPath.match()` or `find_matching_paths()`.
+- New public functions, methods and parameters need a concrete use case and maintainer
+  agreement (in an issue or the PR discussion) before they are implemented. Propose the
+  smallest addition that serves the use case, and prefer a parameter on an existing
+  function over a new function.
+- When a reviewer asks for an existing function to be used in place of a new helper, do
+  that and delete the helper, or tell the human specifically what the existing function
+  cannot do. Do not keep the helper under another name or shape.
+- When handing work back, tell the human which existing functions you considered, what
+  each could not do, and how many lines the change adds outside of tests, so they can put
+  that in the PR description. If you cannot say why new code was needed, it probably was
+  not.
+
 ## Things to know
 
 - Correctness here means "valid BIDS", not just "round-trips through MNE-BIDS". Check
