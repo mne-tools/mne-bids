@@ -12,6 +12,7 @@ import os
 import os.path as op
 import re
 import shutil as sh
+import sys
 import warnings
 from collections import OrderedDict
 from contextlib import nullcontext
@@ -2850,7 +2851,7 @@ def test_read_sidecar(tmp_path):
 
 def test_read_metadata(tmp_path):
     """BIDSPath.read_metadata returns sidecar, TSV rows, and data dictionaries."""
-    bids_root = tmp_path / "tiny_bids"
+    bids_root = tmp_path / "tiny_bids[1]"
     sh.copytree(tiny_bids_root, bids_root)
     eeg_dir = bids_root / "sub-01" / "ses-eeg" / "eeg"
     _write_json(bids_root / "task-rest_scans.json", {"acq_time": {"Units": "s"}})
@@ -2861,6 +2862,7 @@ def test_read_metadata(tmp_path):
     for bad in (
         BIDSPath(subject="01"),
         BIDSPath(root=bids_root),
+        BIDSPath(subject="01", root=bids_root),  # ses-* exists -> asks for 'session'
         bp.copy().update(task="nope", suffix="eeg", extension=".json"),
         bp.copy().update(task="nope", suffix="events", extension=".tsv"),
         BIDSPath(subject="01", acquisition="crosstalk", datatype="meg", root=bids_root),
@@ -2880,11 +2882,10 @@ def test_read_metadata(tmp_path):
         BIDSPath(
             subject="01", session="nope", datatype="eeg", suffix="eeg", root=bids_root
         ),
+        bp.copy().update(task="nope", suffix="eeg", extension=".vhdr"),
     ):
-        with pytest.raises(FileNotFoundError, match="sub-01"):
+        with pytest.raises(FileNotFoundError, match="No recording file found"):
             missing.read_metadata()
-    with pytest.raises(FileNotFoundError, match="task-nope_eeg"):
-        bp.copy().update(task="nope", suffix="eeg", extension=".vhdr").read_metadata()
 
     meta = bp.copy().update(suffix="eeg", extension=".vhdr").read_metadata()
     assert meta == dict(
@@ -2912,6 +2913,17 @@ def test_read_metadata(tmp_path):
     for cand in (
         bp,
         BIDSPath(subject="01", session="eeg", datatype="eeg", root=bids_root),
+        BIDSPath(
+            subject="01", session="eeg", datatype="eeg", suffix="eeg", root=bids_root
+        ),
+        BIDSPath(
+            subject="01",
+            session="eeg",
+            datatype="eeg",
+            suffix="eeg",
+            extension=".vhdr",
+            root=bids_root,
+        ),
         bp.copy().update(suffix="eeg", extension=".eeg"),
         bp.copy().update(datatype=None, suffix="eeg", extension=".vhdr"),
         BIDSPath(
@@ -2920,13 +2932,23 @@ def test_read_metadata(tmp_path):
     ):
         assert cand.read_metadata() == meta
 
-    # Ambiguous underspecified path raises via .fpath; .match() handles multi-match
+    # Ambiguous underspecified path raises; extension disambiguates; .match() iterates
     other_edf = eeg_dir / "sub-01_ses-eeg_task-other_eeg.edf"
     other_edf.write_text("")
-    with pytest.raises(RuntimeError, match="Found more than one matching"):
+    with pytest.raises(RuntimeError, match="Found 2 recordings matching"):
         BIDSPath(
             subject="01", session="eeg", datatype="eeg", root=bids_root
         ).read_metadata()
+    assert (
+        BIDSPath(
+            subject="01",
+            session="eeg",
+            datatype="eeg",
+            extension=".vhdr",
+            root=bids_root,
+        ).read_metadata()
+        == meta
+    )
     with pytest.warns(RuntimeWarning, match="is not listed in"):
         matched = {
             p.task: p.read_metadata()
@@ -2935,6 +2957,19 @@ def test_read_metadata(tmp_path):
         }
     assert len(matched) == 2 and matched["other"]["scans"] == []
     other_edf.unlink()
+
+    # Unreadable root or session folder propagates PermissionError
+    if sys.platform != "win32":
+        for locked in (bids_root, bids_root / "sub-01" / "ses-eeg"):
+            locked.chmod(0o000)
+            try:
+                if not os.access(locked, os.R_OK):
+                    with pytest.raises(PermissionError):
+                        BIDSPath(
+                            subject="01", session="eeg", root=bids_root
+                        ).read_metadata()
+            finally:
+                locked.chmod(0o755)
 
     # Split recordings (including dangling git-annex symlink) + companion dedup
     split1 = eeg_dir / "sub-01_ses-eeg_task-split_split-01_eeg.vhdr"
@@ -2965,6 +3000,55 @@ def test_read_metadata(tmp_path):
     assert [
         r["filename"] for r in s_bp.update(split="02").read_metadata()["scans"]
     ] == ["eeg/sub-01_ses-eeg_task-split_split-02_eeg.eeg"]
+
+    # Non-ephys modalities: anat (T1w in mixed & anat-only), func (bold), dwi (.bval)
+    anat_mixed = bids_root / "sub-01" / "ses-eeg" / "anat"
+    anat_mixed.mkdir()
+    (anat_mixed / "sub-01_ses-eeg_T1w.nii.gz").write_text("")
+    _write_json(anat_mixed / "sub-01_ses-eeg_T1w.json", {"FlipAngle": 9})
+    scans_tsv.write_text(
+        orig_scans + "anat/sub-01_ses-eeg_T1w.nii.gz\t2021-01-01T10:00:00Z\n",
+        encoding="utf-8",
+    )
+    t1_meta = BIDSPath(
+        subject="01", session="eeg", suffix="T1w", root=bids_root
+    ).read_metadata()
+    assert t1_meta["sidecar"] == {"FlipAngle": 9}
+    assert t1_meta["scans"][0]["filename"] == "anat/sub-01_ses-eeg_T1w.nii.gz"
+
+    ses_mri = bids_root / "sub-01" / "ses-mri"
+    for folder, name, js in (
+        ("anat", "sub-01_ses-mri_T1w", {"FlipAngle": 12}),
+        ("func", "sub-01_ses-mri_task-rest_bold", {"RepetitionTime": 2.0}),
+        ("dwi", "sub-01_ses-mri_dwi", {"EchoTime": 0.08}),
+    ):
+        (ses_mri / folder).mkdir(parents=True)
+        (ses_mri / folder / f"{name}.nii.gz").write_text("")
+        _write_json(ses_mri / folder / f"{name}.json", js)
+    for ext in (".bval", ".bvec"):
+        (ses_mri / "dwi" / f"sub-01_ses-mri_dwi{ext}").write_text("")
+    _write_json(bids_root / "task-rest_bold.json", {"TaskName": "rest"})
+    assert BIDSPath(
+        subject="01", session="mri", datatype="anat", root=bids_root
+    ).read_metadata()["sidecar"] == {"FlipAngle": 12}
+    assert BIDSPath(
+        subject="01", session="mri", suffix="bold", root=bids_root
+    ).read_metadata()["sidecar"] == {"TaskName": "rest", "RepetitionTime": 2.0}
+    assert BIDSPath(
+        subject="01", session="mri", datatype="dwi", root=bids_root
+    ).read_metadata()["sidecar"] == {"EchoTime": 0.08}
+    with pytest.raises(FileNotFoundError, match="No recording file found"):
+        BIDSPath(
+            subject="01", session="mri", extension=".vhdr", root=bids_root
+        ).read_metadata()
+
+    # Session-less dataset without scans.tsv
+    noses_root = tmp_path / "noses_bids"
+    (noses_root / "sub-01" / "eeg").mkdir(parents=True)
+    (noses_root / "sub-01" / "eeg" / "sub-01_task-rest_eeg.edf").write_text("")
+    _write_json(noses_root / "task-rest_eeg.json", {"PowerLineFrequency": 60})
+    noses = BIDSPath(subject="01", root=noses_root).read_metadata()
+    assert noses["sidecar"] == {"PowerLineFrequency": 60} and noses["session"] is None
 
     # Companion .eeg, custom scans column preserved as str, bad acq_time, missing TSVs
     scans_tsv.write_text(

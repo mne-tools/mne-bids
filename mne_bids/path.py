@@ -35,6 +35,7 @@ from mne_bids.config import (
     ALLOWED_PATH_ENTITIES_SHORT,
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
+    EPHY_ALLOWED_DATATYPES,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -1473,13 +1474,12 @@ class BIDSPath:
         -----
         .. versionadded:: 0.21
 
-        A single call resolves to one recording on disk via
-        :attr:`~mne_bids.BIDSPath.fpath`: ``root`` and ``subject`` must be set
-        (plus ``datatype`` for non-electrophysiological modalities), and the
-        path must match a unique recording (raising ``FileNotFoundError`` if
-        none match, ``RuntimeError`` if multiple recordings match, or
-        ``ValueError`` for sidecar paths or malformed TSVs). To read metadata
-        across multiple recordings, iterate over
+        A single call resolves to exactly one recording on disk: ``root`` and
+        ``subject`` must be set (and ``session`` when ``ses-*`` directories
+        exist), and the path must match a unique recording (raising
+        ``FileNotFoundError`` if none match, ``RuntimeError`` if multiple
+        recordings match, or ``ValueError`` for sidecar paths or malformed
+        TSVs). To read metadata across multiple recordings, iterate over
         :func:`~mne_bids.find_matching_paths` with recording ``datatypes``,
         ``suffixes``, or ``extensions``.
 
@@ -1492,61 +1492,27 @@ class BIDSPath:
             raise ValueError(
                 "Both 'root' and 'subject' must be set on BIDSPath to read metadata."
             )
-        if self.extension == ".json" or (
-            self.datatype in (None, "meg")
-            and self.acquisition in ("crosstalk", "calibration")
-        ):
-            raise ValueError(f"Expected a recording path, got {self.basename!r}.")
+        _validate_recording_query(self)
 
         bp = self.copy()
-        if bp.datatype is None:
-            if bp.suffix in _BIDS_DATATYPES:
-                bp.update(datatype=bp.suffix)
-            else:
-                bp.update(
-                    datatype=_infer_datatype(
-                        root=bp.root, sub=bp.subject, ses=bp.session
-                    )
-                )
+        if bp.datatype is None and bp.suffix in _BIDS_DATATYPES:
+            bp.update(datatype=bp.suffix)
 
         root = bp.root
         with _share_dir_listings():
-            orig_fpath = rec_fpath = bp.fpath
-            if not op.lexists(rec_fpath) and bp.split is None:
-                split_fpath = bp.copy().update(split="01").fpath
-                if op.lexists(split_fpath):
-                    rec_fpath = split_fpath
-            if not op.lexists(rec_fpath) and rec_fpath.suffix == ".edf":
-                edf_upper = rec_fpath.with_suffix(".EDF")
-                if op.lexists(edf_upper):
-                    rec_fpath = edf_upper
-
-            rec_ext = _file_ext(rec_fpath)
-            if not op.lexists(rec_fpath) and not rec_ext:
-                raise FileNotFoundError(f"File does not exist:\n{orig_fpath}")
+            rec_fpath = _resolve_single_recording(bp)
             rec_bp = get_bids_path_from_fname(rec_fpath, check=False)
             rec_bp.root = root
             if rec_bp.datatype is None:
-                rec_bp.update(datatype=bp.datatype)
-
-            is_tsv_sidecar = rec_ext in (".tsv", ".tsv.gz") and rec_bp.suffix not in (
-                "motion",
-                "beh",
-                "physio",
-                "stim",
-            )
-            is_meg_cal = rec_bp.datatype == "meg" and rec_bp.acquisition in (
-                "crosstalk",
-                "calibration",
-            )
-            if (
-                rec_ext in (".json", ".pos", ".mrk", ".bval", ".bvec")
-                or is_tsv_sidecar
-                or is_meg_cal
-            ):
-                raise ValueError(f"Expected a recording path, got {rec_fpath.name!r}.")
-            if not op.lexists(rec_fpath):
-                raise FileNotFoundError(f"File does not exist:\n{orig_fpath}")
+                rec_bp.update(
+                    datatype=bp.datatype
+                    if bp.datatype is not None
+                    else (
+                        rec_fpath.parent.name
+                        if rec_fpath.parent.name in _BIDS_DATATYPES
+                        else None
+                    )
+                )
 
             scans_file = rec_bp.find_matching_sidecar(
                 suffix="scans", extension=".tsv", on_error="ignore"
@@ -1574,7 +1540,8 @@ class BIDSPath:
             if ses is not None:
                 sessions_file = root / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
                 if _sidecar_is_file(sessions_file, root):
-                    srow = _read_tsv_rows(sessions_file, "session_id").get(f"ses-{ses}")
+                    srows = _read_tsv_rows(sessions_file, "session_id")
+                    srow = srows.get(f"ses-{ses}") or srows.get(ses)
                     if srow is not None:
                         session_row = _typed_row(srow)
 
@@ -2335,7 +2302,7 @@ def _find_matching_sidecar(
     #
     #    sub-N/sub-N*<search_suffix>
     #
-    subj_dir = bids_root / subj_base
+    subj_dir = Path(glob.escape(str(bids_root))) / subj_base
     search_name = f"{subj_base}*{search_suffix}"
     search_strs_complete = [str(subj_dir / search_name)]
     # 2. Check in datatype subdirs:
@@ -2375,7 +2342,7 @@ def _find_matching_sidecar(
     # subjects and have no subject/session entities in the filename.
     root_candidates = []
     if len(best_candidates) == 0:
-        root_search_str = str(bids_root / f"*{search_suffix}")
+        root_search_str = op.join(glob.escape(str(bids_root)), f"*{search_suffix}")
         root_candidates = glob.iglob(root_search_str)
         # Filter to only files without subject entity (true root-level sidecars)
         root_candidates = [c for c in root_candidates if "sub-" not in Path(c).name]
@@ -2410,7 +2377,7 @@ def _find_matching_sidecar(
 
 def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=None):
     """Find all sidecar files that apply to a recording, from the root down."""
-    if bids_path.datatype is None and bids_path.suffix in ALLOWED_DATATYPES:
+    if bids_path.datatype is None and bids_path.suffix in _BIDS_DATATYPES:
         bids_path = bids_path.copy().update(datatype=bids_path.suffix)
     if bids_path.datatype is None:
         raise ValueError(
@@ -2464,8 +2431,146 @@ _ext_map = {  # these sidecar files should only ever have these extensions
 }
 
 
+_SAME_SUFFIX_DATATYPES = frozenset(
+    (*EPHY_ALLOWED_DATATYPES, "beh", "dwi", "motion", "pet")
+)
+_TABULAR_RECORDING_SUFFIXES = frozenset(("motion", "beh", "physio", "stim"))
+
+
 def _file_ext(path):
-    return ".nii.gz" if path.name.endswith(".nii.gz") else path.suffix
+    for double_ext in (".nii.gz", ".tsv.gz"):
+        if path.name.endswith(double_ext):
+            return double_ext
+    return path.suffix
+
+
+def _validate_recording_query(bp):
+    is_non_rec_ext = bp.extension in (".json", ".pos", ".mrk", ".bval", ".bvec")
+    is_tsv_sidecar = bp.extension in (".tsv", ".tsv.gz") and bp.suffix not in (
+        None,
+        *_TABULAR_RECORDING_SUFFIXES,
+    )
+    is_sidecar_suffix = bp.suffix in (
+        "participants",
+        "sessions",
+        "scans",
+        "events",
+        "channels",
+        "electrodes",
+        "optodes",
+        "coordsystem",
+        "headshape",
+        "digitizer",
+        "markers",
+        "photo",
+    )
+    is_meg_cal = bp.datatype in (None, "meg") and bp.acquisition in (
+        "crosstalk",
+        "calibration",
+    )
+    if is_non_rec_ext or is_tsv_sidecar or is_sidecar_suffix or is_meg_cal:
+        raise ValueError(f"Expected a recording path, got {bp.basename!r}.")
+
+
+def _is_recording_candidate(path, bp):
+    """Return True if ``path`` in a datatype folder is a recording file."""
+    ext = _file_ext(path)
+    stem = path.name.removesuffix(ext)
+    suffix = stem.rsplit("_", 1)[-1]
+    datatype = path.parent.name
+
+    if ext in (".json", ".pos", ".mrk", ".bval", ".bvec"):
+        return False
+    if ext in (".tsv", ".tsv.gz") and suffix not in _TABULAR_RECORDING_SUFFIXES:
+        return False
+    if datatype == "meg" and get_entities_from_fname(path.name, on_error="ignore").get(
+        "acquisition"
+    ) in ("crosstalk", "calibration"):
+        return False
+    if bp.suffix is None:
+        if datatype in _SAME_SUFFIX_DATATYPES and suffix != datatype:
+            return False
+        if suffix == "photo":
+            return False
+    if bp.extension is None and ext in (".eeg", ".vmrk", ".fdt", ".dat"):
+        return False
+    return True
+
+
+def _resolve_single_recording(bp):
+    """Resolve ``bp`` to a unique recording file on disk, or raise."""
+    if bp.datatype and bp.suffix and bp.extension:
+        fast = Path(op.join(bp.directory, bp.basename))
+        if op.lexists(fast):
+            return fast
+
+    base = bp.root / f"sub-{bp.subject}"
+    if bp.session is not None:
+        base = base / f"ses-{bp.session}"
+    try:
+        os.listdir(bp.root)  # surface PermissionError on an unreadable root
+        with os.scandir(base) as it:
+            entries = [e for e in it if not e.name.startswith(".")]
+    except FileNotFoundError:
+        entries = []
+
+    if bp.session is None:
+        ses_dirs = sorted(
+            e.name for e in entries if e.name.startswith("ses-") and e.is_dir()
+        )
+        if ses_dirs:
+            raise ValueError(
+                f"Subject 'sub-{bp.subject}' has session directories "
+                f"({', '.join(ses_dirs)}); please specify 'session' in "
+                "the BIDSPath to resolve a single recording."
+            )
+
+    allowed_dtypes = (bp.datatype,) if bp.datatype is not None else _BIDS_DATATYPES
+    candidates = []
+    for entry in entries:
+        if entry.is_dir() and entry.name in allowed_dtypes:
+            with os.scandir(entry.path) as it:
+                for f in it:
+                    if not f.name.startswith(".") and (
+                        not f.is_dir()
+                        or f.name.endswith((".ds", ".mefd", ".pdf"))
+                        or "." not in f.name
+                    ):
+                        candidates.append(Path(f.path))
+
+    ext_filter = (".edf", ".EDF") if bp.extension == ".edf" else bp.extension
+    matches = _filter_fnames(
+        candidates,
+        suffix=bp.suffix,
+        extension=ext_filter,
+        **{k: v for k, v in bp.entities.items() if v is not None},
+    )
+    matches = [p for p in matches if _is_recording_candidate(p, bp)]
+    if bp.split is None:
+        by_recording = {}
+        for p in matches:
+            unsplit_key = (
+                p.parent,
+                get_bids_path_from_fname(p.name, check=False)
+                .update(split=None)
+                .basename,
+            )
+            by_recording.setdefault(unsplit_key, p)
+        matches = list(by_recording.values())
+
+    if not matches:
+        raise FileNotFoundError(
+            f"No recording file found matching {bp!r}. "
+            "Please check the path or specify valid BIDSPath entities."
+        )
+    if len(matches) > 1:
+        found_str = "\n".join(f"    {p}" for p in matches)
+        raise RuntimeError(
+            f"Found {len(matches)} recordings matching {bp!r}:\n{found_str}\n"
+            "Please specify additional BIDSPath entities (such as task, run, "
+            "acquisition, or extension) to resolve a single recording."
+        )
+    return matches[0]
 
 
 def _same_scan_format(ext_a, ext_b):
