@@ -1492,14 +1492,23 @@ class BIDSPath:
             raise ValueError(
                 "Both 'root' and 'subject' must be set on BIDSPath to read metadata."
             )
-        _check_recording_bp(self)
+        if self.extension == ".json" or (
+            self.datatype in (None, "meg")
+            and self.acquisition in ("crosstalk", "calibration")
+        ):
+            raise ValueError(f"Expected a recording path, got {self.basename!r}.")
+
         bp = self.copy()
         if bp.datatype is None:
-            bp.update(
-                datatype=bp.suffix
-                if bp.suffix in _BIDS_DATATYPES
-                else _infer_datatype(root=bp.root, sub=bp.subject, ses=bp.session)
-            )
+            if bp.suffix in _BIDS_DATATYPES:
+                bp.update(datatype=bp.suffix)
+            else:
+                bp.update(
+                    datatype=_infer_datatype(
+                        root=bp.root, sub=bp.subject, ses=bp.session
+                    )
+                )
+
         root = bp.root
         with _share_dir_listings():
             orig_fpath = rec_fpath = bp.fpath
@@ -1511,13 +1520,33 @@ class BIDSPath:
                 edf_upper = rec_fpath.with_suffix(".EDF")
                 if op.lexists(edf_upper):
                     rec_fpath = edf_upper
-            if not op.lexists(rec_fpath):
+
+            rec_ext = _file_ext(rec_fpath)
+            if not op.lexists(rec_fpath) and not rec_ext:
                 raise FileNotFoundError(f"File does not exist:\n{orig_fpath}")
             rec_bp = get_bids_path_from_fname(rec_fpath, check=False)
             rec_bp.root = root
             if rec_bp.datatype is None:
                 rec_bp.update(datatype=bp.datatype)
-            _check_recording_bp(rec_bp, rec_fpath.name)
+
+            is_tsv_sidecar = rec_ext in (".tsv", ".tsv.gz") and rec_bp.suffix not in (
+                "motion",
+                "beh",
+                "physio",
+                "stim",
+            )
+            is_meg_cal = rec_bp.datatype == "meg" and rec_bp.acquisition in (
+                "crosstalk",
+                "calibration",
+            )
+            if (
+                rec_ext in (".json", ".pos", ".mrk", ".bval", ".bvec")
+                or is_tsv_sidecar
+                or is_meg_cal
+            ):
+                raise ValueError(f"Expected a recording path, got {rec_fpath.name!r}.")
+            if not op.lexists(rec_fpath):
+                raise FileNotFoundError(f"File does not exist:\n{orig_fpath}")
 
             scans_file = rec_bp.find_matching_sidecar(
                 suffix="scans", extension=".tsv", on_error="ignore"
@@ -1525,43 +1554,44 @@ class BIDSPath:
             scan_rows = []
             if scans_file is not None:
                 rows = _read_tsv_rows(scans_file, "filename", cache=False)
-                vals = list(rows.values())
-                inds, _ = _find_scan_rows(
-                    rows,
-                    rec_fpath,
-                    rec_bp.datatype,
-                    scans_file.parent,
-                    all_splits=self.split is None and "_split-" in rec_fpath.name,
+                all_splits = self.split is None and rec_bp.split is not None
+                scan_rows = _match_scans_rows(
+                    rows, rec_fpath, rec_bp, scans_file.parent, all_splits=all_splits
                 )
-                scan_rows = [_typed_row(vals[i], numeric=False) for i in inds]
                 if rows and not scan_rows:
                     warn(f"{rec_fpath.name} is not listed in {scans_file.name}.")
 
             sub, ses = rec_bp.subject, rec_bp.session
-            participants = root / "participants.tsv"
-            sessions = root / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
-            prow = None
-            if _sidecar_is_file(participants, root):
-                prows = _read_tsv_rows(participants, "participant_id")
+            participant_row = None
+            participants_file = root / "participants.tsv"
+            if _sidecar_is_file(participants_file, root):
+                prows = _read_tsv_rows(participants_file, "participant_id")
                 prow = prows.get(f"sub-{sub}") or prows.get(sub)
-            srow = (
-                _read_tsv_rows(sessions, "session_id").get(f"ses-{ses}")
-                if ses is not None and _sidecar_is_file(sessions, root)
-                else None
-            )
+                if prow is not None:
+                    participant_row = _typed_row(prow)
+
+            session_row = None
+            if ses is not None:
+                sessions_file = root / f"sub-{sub}" / f"sub-{sub}_sessions.tsv"
+                if _sidecar_is_file(sessions_file, root):
+                    srow = _read_tsv_rows(sessions_file, "session_id").get(f"ses-{ses}")
+                    if srow is not None:
+                        session_row = _typed_row(srow)
+
+            data_dictionary = {
+                key: rec_bp.read_sidecar(suffix, inherit=True, on_error="ignore")
+                for key, suffix in (
+                    ("participant", "participants"),
+                    ("session", "sessions"),
+                    ("scans", "scans"),
+                )
+            }
             return dict(
                 sidecar=rec_bp.read_sidecar(inherit=True, on_error="ignore"),
-                participant=_typed_row(prow) if prow is not None else None,
-                session=_typed_row(srow) if srow is not None else None,
+                participant=participant_row,
+                session=session_row,
                 scans=scan_rows,
-                data_dictionary={
-                    key: rec_bp.read_sidecar(suffix, inherit=True, on_error="ignore")
-                    for key, suffix in (
-                        ("participant", "participants"),
-                        ("session", "sessions"),
-                        ("scans", "scans"),
-                    )
-                },
+                data_dictionary=data_dictionary,
             )
 
     @property
@@ -2433,70 +2463,56 @@ _ext_map = {  # these sidecar files should only ever have these extensions
     "electrodes": ".tsv",
 }
 
-_SCAN_COMPANIONS = (
-    (".vhdr", ".eeg", ".vmrk"),
-    (".set", ".fdt"),
-    (".lay", ".dat"),
-    (".pdf", ""),
-    (".edf", ".EDF"),
-    (".bdf", ".BDF"),
-)
-_SIDECAR_SUFFIXES = frozenset(
-    (
-        "participants",
-        "sessions",
-        "scans",
-        "channels",
-        "events",
-        "electrodes",
-        "optodes",
-        "coordsystem",
-        "headshape",
-        "digitizer",
-        "markers",
-    )
-)
-_SPLIT_RE = re.compile(r"_split-\d+(?=_)")
+
+def _file_ext(path):
+    return ".nii.gz" if path.name.endswith(".nii.gz") else path.suffix
 
 
-def _check_recording_bp(bp, name=None):
-    if (
-        bp.extension in (".json", ".bval", ".bvec", ".mrk", ".pos")
-        or bp.suffix in _SIDECAR_SUFFIXES
-        or bp.acquisition in ("crosstalk", "calibration")
+def _same_scan_format(ext_a, ext_b):
+    if ext_a.lower() == ext_b.lower():
+        return True
+    for group in (
+        (".vhdr", ".eeg", ".vmrk"),
+        (".set", ".fdt"),
+        (".lay", ".dat"),
+        (".pdf", ""),
     ):
-        raise ValueError(f"Expected a recording path, got {name or bp.basename!r}.")
+        if ext_a in group and ext_b in group:
+            return True
+    return False
 
 
-def _stem_ext(posix_path):
-    head, _, name = posix_path.rpartition("/")
-    stem, dot, ext = name.partition(".")
-    return (f"{head}/{stem}" if head else stem), (f".{ext}" if dot else "")
+def _match_scans_rows(rows, rec_fpath, rec_bp, scans_dir, *, all_splits):
+    """Return the typed row(s) from scans.tsv that match ``rec_fpath``."""
+    rel_path = rec_fpath.relative_to(scans_dir)
+    target_ext = _file_ext(rel_path)
+    target_stem = rel_path.with_name(rel_path.name.removesuffix(target_ext))
+    unsplit_name = rec_bp.copy().update(split=None, extension=None).basename
 
-
-def _find_scan_rows(fnames, rec_fpath, datatype, scans_dir=None, *, all_splits=False):
-    rel = (
-        rec_fpath.relative_to(scans_dir).as_posix()
-        if scans_dir
-        and scans_dir.name.startswith(("sub-", "ses-"))
-        and rec_fpath.is_relative_to(scans_dir)
-        else f"{datatype}/{rec_fpath.name}"
-    )
-    stem, ext = _stem_ext(rel)
-    exts = (ext, *(e for g in _SCAN_COMPANIONS if ext in g for e in g if e != ext))
-    norm = [_stem_ext(str(f).replace("\\", "/")) for f in fnames]
-    if not all_splits:
-        for e in exts:
-            if (stem, e) in norm:
-                return [norm.index((stem, e))], Path(f"{stem}{e}")
-        return [], Path(rel)
-    key = _SPLIT_RE.sub("", stem)
-    by_part = {}
-    for idx, (s, e) in enumerate(norm):
-        if e in exts and s != key and _SPLIT_RE.sub("", s) == key:
-            if s not in by_part or exts.index(e) < exts.index(by_part[s][1]):
-                by_part[s] = (idx, e)
-    return [idx for idx, _ in by_part.values()], Path(rel)
+    matched = {}
+    for raw_fname, row in rows.items():
+        entry = Path(raw_fname.replace("\\", "/"))
+        row_ext = _file_ext(entry)
+        row_stem = entry.with_name(entry.name.removesuffix(row_ext))
+        if not _same_scan_format(row_ext, target_ext) or (
+            row_stem.parent != target_stem.parent
+        ):
+            continue
+        if all_splits:
+            if "_split-" not in row_stem.name:
+                continue
+            row_unsplit = (
+                get_bids_path_from_fname(row_stem.name, check=False)
+                .update(split=None)
+                .basename
+            )
+            if row_unsplit != unsplit_name:
+                continue
+        elif row_stem != target_stem:
+            continue
+        if row_stem not in matched or row_ext == target_ext:
+            matched[row_stem] = _typed_row(row, numeric_cols=())
+    return list(matched.values())
 
 
 _DIR_LISTINGS = contextvars.ContextVar("_DIR_LISTINGS", default=None)

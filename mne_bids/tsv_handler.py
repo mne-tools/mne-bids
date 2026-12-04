@@ -360,12 +360,15 @@ def _parse_acq_time(value):
         return None
 
 
-def _typed(col, value, *, numeric=True):
+_NUMERIC_COLS = ("age", "height", "weight")
+
+
+def _typed(col, value, *, numeric_cols=_NUMERIC_COLS):
     if value == "n/a":
         return None
     if col == "acq_time":
         return _parse_acq_time(value)
-    if numeric and col in ("age", "height", "weight"):
+    if col in numeric_cols:
         try:
             v = float(value)
         except (TypeError, ValueError, OverflowError):
@@ -374,8 +377,8 @@ def _typed(col, value, *, numeric=True):
     return value
 
 
-def _typed_row(row, *, numeric=True):
-    return {k: _typed(k, v, numeric=numeric) for k, v in row.items()}
+def _typed_row(row, *, numeric_cols=_NUMERIC_COLS):
+    return {k: _typed(k, v, numeric_cols=numeric_cols) for k, v in row.items()}
 
 
 def _parse_tsv_rows(fname, content, key_col):

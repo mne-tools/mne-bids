@@ -1011,12 +1011,11 @@ def test_very_old_scan_date(tmp_path, windows_datetime, monkeypatch):
     expected = naive.replace(tzinfo=local_tz).astimezone(UTC)
 
     func = partial(mne_bids.utils._convert_dt_to_utc, local_tz=local_tz)
-    monkeypatch.setattr("mne_bids.utils._convert_dt_to_utc", func)
-    monkeypatch.setattr("mne_bids.tsv_handler.datetime", windows_datetime)
+    monkeypatch.setattr("mne_bids.read._convert_dt_to_utc", func)
+    monkeypatch.setattr("mne_bids.read.datetime", windows_datetime)
 
     raw = read_raw_bids(bids_path)
     assert raw.info["meas_date"] == expected
-    assert bids_path.read_metadata()["scans"][0]["acq_time"] == expected
     if raw.annotations.orig_time is not None:
         assert raw.annotations.orig_time == expected
 

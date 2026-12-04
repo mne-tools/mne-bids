@@ -8,8 +8,9 @@ import os
 import re
 import warnings
 from collections import defaultdict
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from difflib import get_close_matches
+from functools import lru_cache
 from pathlib import Path
 
 import mne
@@ -31,20 +32,14 @@ from mne_bids.dig import _read_dig_bids
 from mne_bids.path import (
     BIDSPath,
     _find_matching_sidecar,
-    _find_scan_rows,
     _infer_datatype,
     _parse_ext,
     _share_dir_listings,
     get_bids_path_from_fname,
 )
-from mne_bids.tsv_handler import (
-    _drop,
-    _from_tsv,
-    _parse_acq_time,
-    _read_tsv_rows,
-    _typed_row,
-)
+from mne_bids.tsv_handler import _drop, _from_tsv, _read_tsv_rows, _typed_row
 from mne_bids.utils import (
+    _convert_dt_to_utc,
     _get_ch_type_mapping,
     _import_nibabel,
     verbose,
@@ -289,6 +284,32 @@ def _read_events(events, event_id, raw, bids_path=None):
     return all_events, all_dur, all_desc, extras
 
 
+def _verbose_list_index(lst, val, *, allow_all=False):
+    # try to "return lst.index(val)" for list of str, but be more
+    # informative/verbose when it fails
+    try:
+        return lst.index(val)
+    except ValueError as exc:
+        # Use str cast here to deal with pathlib.Path instances
+        extra = get_close_matches(str(val), [str(ll) for ll in lst])
+        if allow_all and not extra:
+            extra = lst
+        extra = f". Did you mean one of {extra}?" if extra else ""
+        raise ValueError(f"{exc}{extra}") from None
+
+
+@lru_cache(maxsize=1)
+def _participants_tsv(participants_fname, content):
+    """Parse participants.tsv once per content of the file.
+
+    ``content`` is the file's bytes. Reading them on every call is much cheaper
+    than parsing and, unlike file metadata, cannot miss a rewrite (some network
+    filesystems only store modification times in seconds). Only the last table
+    is kept, so a file that is rewritten often does not pile up in memory.
+    """
+    return _from_tsv(participants_fname, content=content)
+
+
 def read_participants(fname, *, content=None):
     """Read a ``participants.tsv`` file.
 
@@ -316,15 +337,15 @@ def read_participants(fname, *, content=None):
     .. versionadded:: 0.21
     """
     rows = _read_tsv_rows(fname, "participant_id", content=content)
-    out = {}
-    for k, v in rows.items():
-        sub = k.removeprefix("sub-")
-        if sub in out:
+    participants = {}
+    for raw_id, row in rows.items():
+        sub = raw_id.removeprefix("sub-")
+        if sub in participants:
             warn(f"Duplicate subject {sub!r} in {fname}; preferring 'sub-' prefix.")
-            if not k.startswith("sub-"):
+            if not raw_id.startswith("sub-"):
                 continue
-        out[sub] = _typed_row(v)
-    return out
+        participants[sub] = _typed_row(row)
+    return participants
 
 
 # days per age unit allowed by BIDS in participants.json, years by default
@@ -361,11 +382,15 @@ def _age_unit_days(participants_fname):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    row = _read_tsv_rows(participants_fname, "participant_id").get(subject)
-    if row is None:
+    participants_tsv = _participants_tsv(
+        participants_fname, participants_fname.read_bytes()
+    )
+    subjects = participants_tsv["participant_id"]
+    if subject not in subjects:
         warn(f"Subject {subject!r} is not listed in {participants_fname.name}")
         raw.info["subject_info"] = dict()
         return raw
+    row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
     # set data from participants tsv into subject_info
@@ -376,7 +401,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
     id his_id last_name first_name middle_name birthday sex hand weight height
     """.strip().split()
     )
-    row = row.copy()  # the handedness rename below mutates it
+    row = {col: values[row_ind] for col, values in participants_tsv.items()}
     bad_key_vals = list()
     # MNE-BIDS < 0.21 wrote "hand". It can be a custom column when both exist.
     if "handedness" in row:
@@ -447,46 +472,97 @@ def _handle_participants_reading(participants_fname, raw, subject):
 def _handle_scans_reading(scans_fname, raw, bids_path):
     """Read associated scans.tsv and set meas_date."""
     scans_tsv = _from_tsv(scans_fname)
-    rec_fpath = bids_path.fpath
-    fname = rec_fpath.name
+    fname = bids_path.fpath.name
 
-    fnames = [Path(f) for f in scans_tsv["filename"]]
+    # get the row corresponding to the file
+    # use string concatenation instead of os.path
+    # to work nicely with windows
+    data_fname = Path(bids_path.datatype) / fname
+    fnames = scans_tsv["filename"]
+    fnames = [Path(fname) for fname in fnames]
     if not fnames:  # header-only scans.tsv
         return raw
-    acq_times = scans_tsv.get("acq_time", ["n/a"] * len(fnames))
+    if "acq_time" in scans_tsv:
+        acq_times = scans_tsv["acq_time"]
+    else:
+        acq_times = ["n/a"] * len(fnames)
 
-    inds, data_fname = _find_scan_rows(
-        fnames, rec_fpath, bids_path.datatype, scans_fname.parent
-    )
-    if not inds:
-        matches = get_close_matches(str(data_fname), [str(f) for f in fnames])
-        hint = f" Did you mean one of {matches}?" if matches else ""
-        warn(
-            f"{data_fname} is not listed in {scans_fname.name}.{hint} "
-            "Leaving raw.info['meas_date'] unchanged."
-        )
-        return raw
+    # There are three possible extensions for BrainVision
+    # First gather all the possible extensions
+    acq_suffixes = set(fname.suffix for fname in fnames)
+    # Add the filename extension for the bids folder
+    acq_suffixes.add(Path(data_fname).suffix)
+
+    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
+        ext = fnames[0].suffix
+        data_fname = Path(data_fname).with_suffix(ext)
+    try:
+        row_ind = fnames.index(data_fname)
+    except ValueError:
+        row_ind = None
+        if fname.endswith(".pdf"):
+            alt_fname = Path(bids_path.datatype) / Path(fname).with_suffix("")
+            try:
+                row_ind = fnames.index(alt_fname)
+                data_fname = alt_fname
+            except ValueError:
+                pass
+        if row_ind is None:
+            matches = get_close_matches(str(data_fname), [str(f) for f in fnames])
+            hint = f" Did you mean one of {matches}?" if matches else ""
+            warn(
+                f"{data_fname} is not listed in {scans_fname.name}.{hint} "
+                "Leaving raw.info['meas_date'] unchanged."
+            )
+            return raw
 
     # check whether all split files have the same acq_time
     # and throw an error if they don't
     if "_split-" in fname:
-        split_inds, _ = _find_scan_rows(
-            fnames, rec_fpath, bids_path.datatype, scans_fname.parent, all_splits=True
+        split_idx = fname.find("split-")
+        pattern = re.compile(
+            bids_path.datatype
+            + "/"
+            + bids_path.basename[:split_idx]
+            + r"split-\d+_"
+            + bids_path.datatype
+            + bids_path.fpath.suffix
         )
-        if len({acq_times[i] for i in split_inds}) != 1:
+        split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
+        split_acq_times = []
+        for split_f in split_fnames:
+            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
+        if len(set(split_acq_times)) != 1:
             raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
-    acq_time = acq_times[inds[0]]
+    acq_time = acq_times[row_ind]
     if acq_time != "n/a":
-        parsed = _parse_acq_time(acq_time)
+        # BIDS allows the time to be stored in UTC with a zero time-zone offset, as
+        # indicated by a trailing "Z" in the datetime string. If the "Z" is missing, the
+        # time is represented as "local" time. We have no way to know what the local
+        # time zone is at the *acquisition* site; so we simply assume the same time zone
+        # as the user's current system (this is what the spec demands anyway).
+        s = acq_time.strip()
+        parsed = None
+        if s and s.lower() != "nan":
+            try:
+                parsed = datetime.fromisoformat(
+                    s.replace("Z", "+00:00") if s.endswith("Z") else s
+                )
+            except ValueError:
+                pass
         if parsed is None:
             warn(
                 f"The scans.tsv file {scans_fname} contains an invalid acq_time "
                 f"value: {acq_time!r}. Leaving raw.info['meas_date'] unchanged."
             )
             return raw
-        acq_time = parsed
+
+        if parsed.tzinfo is not None:
+            acq_time = parsed.astimezone(UTC)
+        else:
+            acq_time = _convert_dt_to_utc(parsed)
 
         logger.debug(f"Loaded {scans_fname} scans file to set acq_time as {acq_time}.")
         # First set measurement date to None and then call call anonymize() to
