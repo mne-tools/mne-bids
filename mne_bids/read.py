@@ -8,7 +8,7 @@ import os
 import re
 import warnings
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from difflib import get_close_matches
 from pathlib import Path
 
@@ -31,15 +31,20 @@ from mne_bids.dig import _read_dig_bids
 from mne_bids.path import (
     BIDSPath,
     _find_matching_sidecar,
-    _find_scan_row,
+    _find_scan_rows,
     _infer_datatype,
     _parse_ext,
     _share_dir_listings,
     get_bids_path_from_fname,
 )
-from mne_bids.tsv_handler import _drop, _from_tsv, _read_tsv_rows
+from mne_bids.tsv_handler import (
+    _drop,
+    _from_tsv,
+    _parse_acq_time,
+    _read_tsv_rows,
+    _typed_row,
+)
 from mne_bids.utils import (
-    _convert_dt_to_utc,
     _get_ch_type_mapping,
     _import_nibabel,
     verbose,
@@ -284,20 +289,6 @@ def _read_events(events, event_id, raw, bids_path=None):
     return all_events, all_dur, all_desc, extras
 
 
-def _verbose_list_index(lst, val, *, allow_all=False):
-    # try to "return lst.index(val)" for list of str, but be more
-    # informative/verbose when it fails
-    try:
-        return lst.index(val)
-    except ValueError as exc:
-        # Use str cast here to deal with pathlib.Path instances
-        extra = get_close_matches(str(val), [str(ll) for ll in lst])
-        if allow_all and not extra:
-            extra = lst
-        extra = f". Did you mean one of {extra}?" if extra else ""
-        raise ValueError(f"{exc}{extra}") from None
-
-
 def read_participants(fname, *, content=None):
     """Read a ``participants.tsv`` file.
 
@@ -314,16 +305,26 @@ def read_participants(fname, *, content=None):
     participants : dict
         The rows keyed by subject label (``participant_id`` without the
         ``sub-`` prefix), each a dict from column name to value (including
-        the ``participant_id`` column itself). ``acq_time`` becomes a
-        timezone-aware datetime and ``age``, ``height``, ``weight`` become
-        floats; other values are strings, and ``n/a`` becomes None.
+        the ``participant_id`` column itself). ``acq_time`` becomes a UTC
+        datetime (naive timestamps are interpreted in the local timezone) and
+        ``age``, ``height``, ``weight`` become finite floats; other values are
+        strings, and ``n/a`` or unparseable/non-finite typed values become
+        ``None``.
 
     Notes
     -----
     .. versionadded:: 0.21
     """
-    rows = _read_tsv_rows(fname, "participant_id", "sub-", content=content)
-    return {k: v.copy() for k, v in rows.items()}
+    rows = _read_tsv_rows(fname, "participant_id", content=content)
+    out = {}
+    for k, v in rows.items():
+        sub = k.removeprefix("sub-")
+        if sub in out:
+            warn(f"Duplicate subject {sub!r} in {fname}; preferring 'sub-' prefix.")
+            if not k.startswith("sub-"):
+                continue
+        out[sub] = _typed_row(v)
+    return out
 
 
 # days per age unit allowed by BIDS in participants.json, years by default
@@ -360,8 +361,7 @@ def _age_unit_days(participants_fname):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    rows = _read_tsv_rows(participants_fname, "participant_id", "sub-")
-    row = rows.get(subject.removeprefix("sub-"))
+    row = _read_tsv_rows(participants_fname, "participant_id").get(subject)
     if row is None:
         warn(f"Subject {subject!r} is not listed in {participants_fname.name}")
         raw.info["subject_info"] = dict()
@@ -386,13 +386,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
     for col_name, value in row.items():
         orig_value = value
         if col_name in ("sex", "hand"):
-            # Typed rows give None for "n/a", which maps to 0 (unknown)
-            value = _map_options(
-                what=col_name,
-                key="n/a" if value is None else value,
-                fro="bids",
-                to="mne",
-            )
+            value = _map_options(what=col_name, key=value, fro="bids", to="mne")
             # We don't know how to translate to MNE, so skip.
             if value is None:
                 if col_name == "sex":
@@ -400,18 +394,27 @@ def _handle_participants_reading(participants_fname, raw, subject):
                 else:
                     info_str = "subject handedness"
                 bad_key_vals.append((col_name, orig_value, info_str))
+        elif col_name in ("height", "weight"):
+            try:
+                value = float(value)
+            except ValueError:
+                value = None
         elif col_name == "age":
             age_days = _age_unit_days(participants_fname)
             if raw.info["meas_date"] is None or age_days is None:
                 value = None
             elif value is not None:
                 try:
+                    value = float(value)
                     value = (
                         raw.info["meas_date"]
                         - timedelta(days=int(np.ceil(age_days * value)))
                     ).date()
                 except (ValueError, OverflowError):
                     value = None
+        else:
+            if value == "n/a":
+                value = None
 
         # adjust keys to match MNE nomenclature
         key = col_name
@@ -444,19 +447,18 @@ def _handle_participants_reading(participants_fname, raw, subject):
 def _handle_scans_reading(scans_fname, raw, bids_path):
     """Read associated scans.tsv and set meas_date."""
     scans_tsv = _from_tsv(scans_fname)
-    fname = bids_path.fpath.name
+    rec_fpath = bids_path.fpath
+    fname = rec_fpath.name
 
-    fnames = scans_tsv["filename"]
-    fnames = [Path(fname) for fname in fnames]
+    fnames = [Path(f) for f in scans_tsv["filename"]]
     if not fnames:  # header-only scans.tsv
         return raw
-    if "acq_time" in scans_tsv:
-        acq_times = scans_tsv["acq_time"]
-    else:
-        acq_times = ["n/a"] * len(fnames)
+    acq_times = scans_tsv.get("acq_time", ["n/a"] * len(fnames))
 
-    row_ind, data_fname = _find_scan_row(fnames, bids_path.fpath, bids_path.datatype)
-    if row_ind is None:
+    inds, data_fname = _find_scan_rows(
+        fnames, rec_fpath, bids_path.datatype, scans_fname.parent
+    )
+    if not inds:
         matches = get_close_matches(str(data_fname), [str(f) for f in fnames])
         hint = f" Did you mean one of {matches}?" if matches else ""
         warn(
@@ -468,50 +470,23 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     # check whether all split files have the same acq_time
     # and throw an error if they don't
     if "_split-" in fname:
-        split_idx = fname.find("split-")
-        pattern = re.compile(
-            bids_path.datatype
-            + "/"
-            + bids_path.basename[:split_idx]
-            + r"split-\d+_"
-            + bids_path.datatype
-            + bids_path.fpath.suffix
+        split_inds, _ = _find_scan_rows(
+            fnames, rec_fpath, bids_path.datatype, scans_fname.parent, all_splits=True
         )
-        split_fnames = list(filter(lambda x: pattern.match(x.as_posix()), fnames))
-        split_acq_times = []
-        for split_f in split_fnames:
-            split_acq_times.append(acq_times[_verbose_list_index(fnames, split_f)])
-        if len(set(split_acq_times)) != 1:
+        if len({acq_times[i] for i in split_inds}) != 1:
             raise ValueError("Split files must have the same acq_time.")
 
     # extract the acquisition time from scans file
-    acq_time = acq_times[row_ind]
+    acq_time = acq_times[inds[0]]
     if acq_time != "n/a":
-        # BIDS allows the time to be stored in UTC with a zero time-zone offset, as
-        # indicated by a trailing "Z" in the datetime string. If the "Z" is missing, the
-        # time is represented as "local" time. We have no way to know what the local
-        # time zone is at the *acquisition* site; so we simply assume the same time zone
-        # as the user's current system (this is what the spec demands anyway).
-        s = acq_time.strip()
-        parsed = None
-        if s and s.lower() != "nan":
-            try:
-                parsed = datetime.fromisoformat(
-                    s.replace("Z", "+00:00") if s.endswith("Z") else s
-                )
-            except ValueError:
-                pass
+        parsed = _parse_acq_time(acq_time)
         if parsed is None:
             warn(
                 f"The scans.tsv file {scans_fname} contains an invalid acq_time "
                 f"value: {acq_time!r}. Leaving raw.info['meas_date'] unchanged."
             )
             return raw
-
-        if parsed.tzinfo is not None:
-            acq_time = parsed.astimezone(UTC)
-        else:
-            acq_time = _convert_dt_to_utc(parsed)
+        acq_time = parsed
 
         logger.debug(f"Loaded {scans_fname} scans file to set acq_time as {acq_time}.")
         # First set measurement date to None and then call call anonymize() to

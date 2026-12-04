@@ -7,6 +7,7 @@ import codecs
 import gzip
 import io
 import json
+import math
 import re
 from collections import OrderedDict
 from copy import deepcopy
@@ -349,68 +350,59 @@ def _nansafe_to_str(value):
     return str(value)
 
 
-def _typed(col, value):
-    """Convert BIDS-standard typed columns; keep everything else a string."""
+def _parse_acq_time(value):
+    from .utils import _convert_dt_to_utc  # avoid circular import
+
+    try:
+        dt = datetime.fromisoformat(value.strip())
+        return dt.astimezone(UTC) if dt.tzinfo else _convert_dt_to_utc(dt)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def _typed(col, value, *, numeric=True):
     if value == "n/a":
         return None
     if col == "acq_time":
         return _parse_acq_time(value)
-    if col in ("age", "height", "weight"):
+    if numeric and col in ("age", "height", "weight"):
         try:
-            return float(value)
-        except ValueError:
+            v = float(value)
+        except (TypeError, ValueError, OverflowError):
             return None
+        return v if math.isfinite(v) else None
     return value
 
 
-def _parse_tsv_rows(fname, content, key_col, prefix):
-    """Parse a TSV file into typed rows keyed by ``key_col``."""
+def _typed_row(row, *, numeric=True):
+    return {k: _typed(k, v, numeric=numeric) for k, v in row.items()}
+
+
+def _parse_tsv_rows(fname, content, key_col):
+    from .utils import warn  # avoid circular import
+
     table = _from_tsv(fname, content=content)
     if key_col not in table:
         raise ValueError(f"{fname} has no {key_col} column.")
-    rows, duplicates = {}, []
+    rows, warned = {}, set()
     for values in zip(*table.values(), strict=True):
         row = dict(zip(table, values, strict=True))
-        key = row[key_col].removeprefix(prefix)
+        key = row[key_col]
         if key in rows:
-            duplicates.append(row[key_col])
+            if key not in warned:
+                warned.add(key)
+                warn(f"Duplicate {key_col} {key!r} in {fname}; keeping the first row.")
         else:
-            rows[key] = {k: _typed(k, v) for k, v in row.items()}
-    return rows, tuple(duplicates)
+            rows[key] = row
+    return rows
 
 
-def _parse_acq_time(value):
-    """Parse a BIDS ``acq_time`` string to a UTC datetime; None if invalid."""
-    from .utils import _convert_dt_to_utc  # avoid circular import
-
-    if value is None:
-        return None
-    s = value.strip()
-    if not s or s.lower() == "nan":
-        return None
-    try:
-        parsed = datetime.fromisoformat(
-            s.replace("Z", "+00:00") if s.endswith("Z") else s
-        )
-    except ValueError:
-        return None
-    return parsed.astimezone(UTC) if parsed.tzinfo else _convert_dt_to_utc(parsed)
-
-
-# Keep only the last few tables: the cache key holds the file bytes,
-# so every rewritten version of a large table would otherwise be retained
+# Keep maxsize small: the key holds file bytes, so rewritten large tables stay bounded
 _tsv_rows_cached = lru_cache(maxsize=3)(_parse_tsv_rows)
 
 
-def _read_tsv_rows(fname, key_col, prefix="", *, content=None, cache=True):
-    from .utils import warn  # avoid circular import
-
+def _read_tsv_rows(fname, key_col, *, content=None, cache=True):
     if content is None:
         content = Path(fname).read_bytes()
-    # scans.tsv files are small and read once per call: callers pass
-    # cache=False so they do not evict (or bloat) the table cache
     parse = _tsv_rows_cached if cache else _parse_tsv_rows
-    rows, duplicates = parse(str(fname), content, key_col, prefix)
-    for dup in duplicates:
-        warn(f"Duplicate {key_col} {dup!r} in {fname}; keeping the first row.")
-    return rows
+    return parse(str(fname), content, key_col)

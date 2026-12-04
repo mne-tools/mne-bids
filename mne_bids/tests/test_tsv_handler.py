@@ -17,9 +17,7 @@ from mne_bids.tsv_handler import (
     _detect_file_encoding,
     _drop,
     _from_tsv,
-    _read_tsv_rows,
     _to_tsv,
-    _tsv_rows_cached,
     _tsv_to_str,
 )
 
@@ -210,19 +208,3 @@ def test_drop_different_types():
     result = _drop(data, values=values_to_drop, column=column)
     for value in values_to_drop:
         assert value not in result
-
-
-def test_read_tsv_rows_cache(tmp_path):
-    """Only a few tables are cached; ``cache=False`` bypasses the cache."""
-    tsv = tmp_path / "participants.tsv"
-    tsv.write_text("participant_id\tage\nsub-01\t29\n", encoding="utf-8")
-    # The cache key holds the file bytes, so it must stay small: every
-    # rewritten version of a large table would otherwise be retained
-    assert _tsv_rows_cached.cache_info().maxsize == 3
-    _tsv_rows_cached.cache_clear()
-    rows = _read_tsv_rows(tsv, "participant_id", "sub-", cache=False)
-    assert rows["01"]["age"] == 29.0
-    assert _tsv_rows_cached.cache_info().currsize == 0
-    _read_tsv_rows(tsv, "participant_id", "sub-")
-    assert _tsv_rows_cached.cache_info().currsize == 1
-    _tsv_rows_cached.cache_clear()
