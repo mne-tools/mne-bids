@@ -32,6 +32,7 @@ from mne_bids.dig import _read_dig_bids
 from mne_bids.path import (
     BIDSPath,
     _find_matching_sidecar,
+    _find_scan_row,
     _infer_datatype,
     _parse_ext,
     _share_dir_listings,
@@ -326,11 +327,11 @@ def read_participants(fname, *, content=None):
     participants : dict
         The rows keyed by subject label (``participant_id`` without the
         ``sub-`` prefix), each a dict from column name to value (including
-        the ``participant_id`` column itself). ``acq_time`` becomes a UTC
-        datetime (naive timestamps are interpreted in the local timezone) and
-        ``age``, ``height``, ``weight`` become finite floats; other values are
-        strings, and ``n/a`` or unparseable/non-finite typed values become
-        ``None``.
+        the ``participant_id`` column itself). ``n/a`` becomes None,
+        ``acq_time`` becomes a UTC datetime (naive timestamps are interpreted
+        in the local timezone) and ``age``, ``height``, ``weight`` become
+        floats. Other values, and values that cannot be parsed (such as an
+        ``age`` of ``89+``), stay strings.
 
     Notes
     -----
@@ -474,10 +475,6 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     scans_tsv = _from_tsv(scans_fname)
     fname = bids_path.fpath.name
 
-    # get the row corresponding to the file
-    # use string concatenation instead of os.path
-    # to work nicely with windows
-    data_fname = Path(bids_path.datatype) / fname
     fnames = scans_tsv["filename"]
     fnames = [Path(fname) for fname in fnames]
     if not fnames:  # header-only scans.tsv
@@ -487,34 +484,15 @@ def _handle_scans_reading(scans_fname, raw, bids_path):
     else:
         acq_times = ["n/a"] * len(fnames)
 
-    # There are three possible extensions for BrainVision
-    # First gather all the possible extensions
-    acq_suffixes = set(fname.suffix for fname in fnames)
-    # Add the filename extension for the bids folder
-    acq_suffixes.add(Path(data_fname).suffix)
-
-    if all(suffix in (".vhdr", ".eeg", ".vmrk") for suffix in acq_suffixes):
-        ext = fnames[0].suffix
-        data_fname = Path(data_fname).with_suffix(ext)
-    try:
-        row_ind = fnames.index(data_fname)
-    except ValueError:
-        row_ind = None
-        if fname.endswith(".pdf"):
-            alt_fname = Path(bids_path.datatype) / Path(fname).with_suffix("")
-            try:
-                row_ind = fnames.index(alt_fname)
-                data_fname = alt_fname
-            except ValueError:
-                pass
-        if row_ind is None:
-            matches = get_close_matches(str(data_fname), [str(f) for f in fnames])
-            hint = f" Did you mean one of {matches}?" if matches else ""
-            warn(
-                f"{data_fname} is not listed in {scans_fname.name}.{hint} "
-                "Leaving raw.info['meas_date'] unchanged."
-            )
-            return raw
+    row_ind, data_fname = _find_scan_row(fnames, bids_path.fpath, bids_path.datatype)
+    if row_ind is None:
+        matches = get_close_matches(str(data_fname), [str(f) for f in fnames])
+        hint = f" Did you mean one of {matches}?" if matches else ""
+        warn(
+            f"{data_fname} is not listed in {scans_fname.name}.{hint} "
+            "Leaving raw.info['meas_date'] unchanged."
+        )
+        return raw
 
     # check whether all split files have the same acq_time
     # and throw an error if they don't

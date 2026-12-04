@@ -353,28 +353,25 @@ def _nansafe_to_str(value):
 def _parse_acq_time(value):
     from .utils import _convert_dt_to_utc  # avoid circular import
 
-    try:
-        dt = datetime.fromisoformat(value.strip())
-        return dt.astimezone(UTC) if dt.tzinfo else _convert_dt_to_utc(dt)
-    except (AttributeError, TypeError, ValueError, OverflowError):
-        return None
+    dt = datetime.fromisoformat(value.strip())
+    return dt.astimezone(UTC) if dt.tzinfo else _convert_dt_to_utc(dt)
 
 
 _NUMERIC_COLS = ("age", "height", "weight")
 
 
 def _typed(col, value, *, numeric_cols=_NUMERIC_COLS):
+    """Convert ``n/a`` to None and typed columns; keep what cannot be parsed."""
     if value == "n/a":
         return None
-    if col == "acq_time":
-        return _parse_acq_time(value)
-    if col in numeric_cols:
-        try:
-            v = float(value)
-        except (TypeError, ValueError, OverflowError):
-            return None
-        return v if math.isfinite(v) else None
-    return value
+    try:
+        if col == "acq_time":
+            return _parse_acq_time(value)
+        if col in numeric_cols and math.isfinite(v := float(value)):
+            return v
+    except (ValueError, OverflowError):
+        pass
+    return value  # e.g., an age of "89+" stays a string
 
 
 def _typed_row(row, *, numeric_cols=_NUMERIC_COLS):
