@@ -2998,8 +2998,12 @@ def test_read_metadata_split(tmp_path, split):
     bp = BIDSPath(
         subject="01", session="eeg", task="split", split=split, datatype="eeg"
     )
-    scans = bp.update(root=root).read_metadata()["scans"]
-    assert [row["filename"] for row in scans] == (names if split is None else names[1:])
+    bp.update(root=root)
+    for this_bp in (bp, bp.copy().update(suffix="eeg", extension=".vhdr")):
+        scans = this_bp.read_metadata()["scans"]
+        assert [row["filename"] for row in scans] == (
+            names if split is None else names[1:]
+        )
 
 
 @pytest.mark.parametrize(

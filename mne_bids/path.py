@@ -1507,6 +1507,11 @@ class BIDSPath:
             # TODO: without a datatype, fpath scans every subject (_infer_datatype
             # calls get_datatypes(root)), which is slow; look in this subject only
             rec_fpath = bp.fpath  # raises RuntimeError if several files match
+            if bp.split is None and not op.lexists(rec_fpath):
+                # MNE-Python renames X_meg.fif to X_split-01_meg.fif once it splits;
+                # fpath only tries split-01 when the suffix or extension is missing
+                split_fpath = bp.copy().update(split="01").fpath
+                rec_fpath = split_fpath if op.lexists(split_fpath) else rec_fpath
             if not op.lexists(rec_fpath):  # a dangling link (git-annex) is fine
                 raise FileNotFoundError(
                     f"No recording found for {self!r} (looked for {rec_fpath}). "
