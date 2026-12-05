@@ -1395,6 +1395,65 @@ class BIDSPath:
             candidates=candidates,
         )
 
+    def find_recording_files(self, fnames):
+        """Select the files of this recording and its metadata from an inventory.
+
+        Parameters
+        ----------
+        fnames : iterable of path-like
+            Paths of the files in the dataset, relative to the dataset root or
+            starting with :attr:`root` (which may be a URL). Nothing is read
+            from disk.
+
+        Returns
+        -------
+        recording_fnames : list of path-like
+            The items of ``fnames`` (in their input order and type) that belong
+            to this recording: ``dataset_description.json``, the
+            ``participants``, ``sessions``, and ``scans`` files, the applicable
+            modality, ``events``, ``channels``, ``electrodes``, ``optodes``,
+            and ``coordsystem`` sidecars, and the recording itself with its
+            companion files, split parts, and directory contents (``.ds``,
+            ``.mefd``).
+
+        See Also
+        --------
+        find_matching_paths
+        BIDSPath.find_matching_sidecar
+
+        Notes
+        -----
+        .. versionadded:: 0.21
+
+        Entities that are not set must be absent from the recording file name
+        (``run=None`` matches no run, not every run), while ``split`` and
+        ``extension`` are ignored. Sidecars are selected as
+        :meth:`find_matching_sidecar` selects them with ``inherit=True``.
+        """
+        fnames = list(fnames)
+        root = self.root or "."
+        rels = [  # compare all inputs (relative, absolute, URL) relative to the root
+            path.relative_to(root) if path.is_relative_to(root) else path
+            for path in map(Path, fnames)
+        ]
+        rec = self.copy().update(root=root, split=None, extension=None)
+        rec.update(suffix=rec.suffix or rec.datatype)
+        keep = {Path("dataset_description.json")}
+        kwargs = dict(inherit=True, candidates=rels, on_error="ignore")
+        suffixes = (None, "participants", "sessions", "scans", "events", "channels")
+        for suffix in (*suffixes, "electrodes", "optodes", "coordsystem"):
+            for extension in (".json", ".tsv"):
+                keep.update(rec.find_matching_sidecar(suffix, extension, **kwargs))
+        for path in find_matching_paths(
+            root, subjects=rec.subject, datatypes=rec.datatype, fnames=rels
+        ):
+            # .ds and .mefd directories come back as one path, which keeps their files
+            if path.copy().update(split=None, extension=None).basename == rec.basename:
+                keep.add(path.fpath.relative_to(root))
+        return [
+            f for f, rel in zip(fnames, rels) if keep.intersection([rel, *rel.parents])
+        ]
+
     def read_sidecar(self, suffix=None, *, inherit=False, on_error="raise"):
         """Read the matching JSON sidecar file(s).
 
@@ -2287,6 +2346,8 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
             for k, v in get_entities_from_fname(path.name, on_error="ignore").items()
             if v is not None
         }
+        if "space" not in rec_entities:  # e.g. space-CapTrak_electrodes.tsv
+            found.pop("space", None)
         if found.items() <= rec_entities.items():
             sidecars.append((levels.index(path.parent), len(found), path, fname))
     return [fname for *_, fname in sorted(sidecars, key=lambda item: item[:3])]

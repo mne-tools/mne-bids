@@ -1197,13 +1197,66 @@ def test_find_matching_sidecar_inherit(tmp_path, root):
         f"{ds}/sub-01/eeg/sub-01_task-rest_events.json",  # another suffix
         f"{ds.rsplit('/', 1)[0]}/task-rest_eeg.json",  # outside root
         expected[0],
+        f"{ds}/sub-01/eeg/sub-01_space-CapTrak_coordsystem.json",
     ]
     bp = BIDSPath(subject="01", task="rest", datatype="eeg", suffix="eeg", root=root)
     assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
+    # the recording has no space, but its coordsystem.json may name one
+    kw = dict(suffix="coordsystem", inherit=True, candidates=candidates)
+    assert bp.find_matching_sidecar(**kw) == candidates[-1:]
     assert bp.find_matching_sidecar(candidates=candidates) == expected[-1]
     rel = [fname.removeprefix(f"{ds}/") for fname in candidates]  # e.g. a repo listing
     expected = [fname.removeprefix(f"{ds}/") for fname in expected]
     assert bp.find_matching_sidecar(inherit=True, candidates=rel) == expected
+
+
+@pytest.mark.parametrize("root", [None, "/data/ds", "hf://datasets/user/ds"])
+def test_find_recording_files(root):
+    """Test selecting one recording and its metadata from a file inventory."""
+    eeg = "sub-01/ses-01/eeg/sub-01_ses-01"
+    needed = [
+        "dataset_description.json",
+        "participants.tsv",
+        "participants.json",
+        "task-rest_eeg.json",
+        "sub-01/sub-01_sessions.tsv",
+        "sub-01/ses-01/sub-01_ses-01_scans.tsv",
+        f"{eeg}_space-CapTrak_electrodes.tsv",
+        f"{eeg}_space-CapTrak_coordsystem.json",
+        f"{eeg}_task-rest_events.tsv",
+        f"{eeg}_task-rest_channels.tsv",
+        f"{eeg}_task-rest_eeg.vhdr",
+        f"{eeg}_task-rest_eeg.eeg",
+        f"{eeg}_task-rest_eeg.vmrk",
+    ]
+    noise = [
+        "README",
+        "task-rest_acq-x_eeg.json",
+        f"{eeg}_task-rest_run-1_eeg.edf",  # run=None means no run, not any run
+        f"{eeg}_task-motor_eeg.eeg",
+        "sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf",
+        "derivatives/pipe/sub-01/ses-01/eeg/sub-01_ses-01_task-rest_eeg.vhdr",
+    ]
+    bp = BIDSPath(subject="01", session="01", task="rest", datatype="eeg", root=root)
+    for ext in (".vhdr", None):
+        assert bp.update(extension=ext).find_recording_files(noise + needed) == needed
+    if root is not None:  # paths may also include the root
+        inventory = [f"{root}/{fname}" for fname in noise + needed]
+        assert bp.find_recording_files(inventory) == inventory[len(noise) :]
+
+    # split FIF, and CTF/MEF3 directories with their contents
+    meg = "sub-01/meg/sub-01_task"
+    other = [f"{meg}-motor_meg.ds/a.meg4", "sub-01/meg/sub-01_acq-crosstalk_meg.fif"]
+    for kwargs, files in (
+        (
+            dict(datatype="meg", split="01"),
+            [f"{meg}-rest_split-01_meg.fif", f"{meg}-rest_split-02_meg.fif"],
+        ),
+        (dict(datatype="meg"), [f"{meg}-rest_meg.ds/a.res4", f"{meg}-rest_meg.ds/b"]),
+        (dict(datatype="ieeg"), ["sub-01/ieeg/sub-01_task-rest_ieeg.mefd/ch1/seg"]),
+    ):
+        bp = BIDSPath(subject="01", task="rest", root=root, **kwargs)
+        assert bp.find_recording_files(other + files) == files
 
 
 def test_find_matching_sidecar_basic(bids_root, tmp_path, path_counter, fast_sidecar):
