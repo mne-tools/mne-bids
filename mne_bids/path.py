@@ -1396,52 +1396,63 @@ class BIDSPath:
         )
 
     def find_recording_files(self, fnames):
-        """Select recording files and applicable metadata from a dataset inventory.
+        """Select the files of this recording and its metadata from an inventory.
 
         Parameters
         ----------
         fnames : iterable of path-like
-            File paths in the BIDS dataset, either relative to the dataset root
-            (using POSIX ``/`` separators for remote inventories) or inside
-            :attr:`~mne_bids.BIDSPath.root` when ``root`` is a local directory.
-            URLs are not accepted; pass dataset-relative paths instead. No
-            filesystem access is performed.
+            Paths of the files in the dataset, relative to the dataset root or
+            starting with :attr:`root` (which may be a URL). Nothing is read
+            from disk.
 
         Returns
         -------
         recording_fnames : list of path-like
-            Items from ``fnames`` (in their original order and input type)
-            associated with this recording: ``dataset_description.json``,
-            summary tables and JSON dictionaries (``participants``,
-            ``sessions``, ``scans``), applicable sidecars (``events``,
-            ``channels``, ``electrodes``, ``optodes``, ``coordsystem``, MEG
-            ``markers`` / ``headshape``, and modality JSON sidecars), and the
-            recording itself together with any split parts, companion files, or
-            directory contents (``.ds``, ``.mefd``, BTi).
-
-        Raises
-        ------
-        TypeError
-            If ``fnames`` is not an iterable of path-like objects.
-        ValueError
-            If ``subject`` or ``datatype`` (or a datatype ``suffix``) is not
-            set, or if an entry in ``fnames`` is a URL or escapes the root.
+            The items of ``fnames`` (in their input order and type) that belong
+            to this recording: ``dataset_description.json``, the
+            ``participants``, ``sessions``, and ``scans`` files, the applicable
+            modality, ``events``, ``channels``, ``electrodes``, ``optodes``,
+            and ``coordsystem`` sidecars, and the recording itself with its
+            companion files, split parts, and directory contents (``.ds``,
+            ``.mefd``).
 
         See Also
         --------
-        BIDSPath.find_matching_sidecar
         find_matching_paths
+        BIDSPath.find_matching_sidecar
 
         Notes
         -----
         .. versionadded:: 0.21
 
-        Because header contents are not inspected, any non-``sub-*`` file in
-        the recording directory whose extension is a companion of the recording
-        format (for example a renamed BrainVision ``.eeg`` or EEGLAB ``.fdt``
-        target) is included conservatively.
+        Entities that are not set must be absent from the recording file name
+        (``run=None`` matches no run, not every run), while ``split`` and
+        ``extension`` are ignored. Sidecars are selected as
+        :meth:`find_matching_sidecar` selects them with ``inherit=True``.
         """
-        return _find_recording_files(self, fnames)
+        fnames = list(fnames)
+        root = self.root or "."
+        rels = [  # compare all inputs (relative, absolute, URL) relative to the root
+            path.relative_to(root) if path.is_relative_to(root) else path
+            for path in map(Path, fnames)
+        ]
+        rec = self.copy().update(root=root, split=None, extension=None)
+        rec.update(suffix=rec.suffix or rec.datatype)
+        keep = {Path("dataset_description.json")}
+        kwargs = dict(inherit=True, candidates=rels, on_error="ignore")
+        suffixes = (None, "participants", "sessions", "scans", "events", "channels")
+        for suffix in (*suffixes, "electrodes", "optodes", "coordsystem"):
+            for extension in (".json", ".tsv"):
+                keep.update(rec.find_matching_sidecar(suffix, extension, **kwargs))
+        for path in find_matching_paths(
+            root, subjects=rec.subject, datatypes=rec.datatype, fnames=rels
+        ):
+            # .ds and .mefd directories come back as one path, which keeps their files
+            if path.copy().update(split=None, extension=None).basename == rec.basename:
+                keep.add(path.fpath.relative_to(root))
+        return [
+            f for f, rel in zip(fnames, rels) if keep.intersection([rel, *rel.parents])
+        ]
 
     def read_sidecar(self, suffix=None, *, inherit=False, on_error="raise"):
         """Read the matching JSON sidecar file(s).
@@ -2335,6 +2346,8 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
             for k, v in get_entities_from_fname(path.name, on_error="ignore").items()
             if v is not None
         }
+        if "space" not in rec_entities:  # e.g. space-CapTrak_electrodes.tsv
+            found.pop("space", None)
         if found.items() <= rec_entities.items():
             sidecars.append((levels.index(path.parent), len(found), path, fname))
     return [fname for *_, fname in sorted(sidecars, key=lambda item: item[:3])]
@@ -3181,187 +3194,6 @@ def find_matching_paths(
     return bids_paths
 
 
-_COMPANION_EXTS = {
-    ".vhdr": (".eeg", ".vmrk", ".dat"),
-    ".set": (".fdt",),
-    ".lay": (".dat",),
-    ".cdt": (".cdt.dpa", ".cdt.cef", ".dpa", ".cef"),
-    ".con": (".mrk", ".elp", ".hsp", ".pos"),
-    ".sqd": (".mrk", ".elp", ".hsp", ".pos"),
-}
-_SIDECAR_TABLE_SUFFIXES = frozenset(
-    (
-        "scans",
-        "events",
-        "channels",
-        "electrodes",
-        "optodes",
-        "coordsystem",
-        "markers",
-        "headshape",
-    )
-)
-
-
-def _split_bids_ext(name):
-    for double_ext in (".nii.gz", ".tsv.gz", ".cdt.dpa", ".cdt.cef"):
-        if name.endswith(double_ext):
-            return name.removesuffix(double_ext), double_ext
-    return op.splitext(name)
-
-
-def _entities_without_split(name):
-    ents = get_entities_from_fname(name, on_error="ignore")
-    return {k: v for k, v in ents.items() if v is not None and k != "split"}
-
-
-def _normalize_fnames(fnames, root=None):
-    """Validate ``fnames`` and yield ``(orig_item, root_relative_path)`` pairs."""
-    if isinstance(fnames, str | os.PathLike) or not isinstance(fnames, Iterable):
-        raise TypeError(f"fnames must be an iterable of path-like, got {type(fnames)}")
-    local_root = Path(root) if root is not None and "://" not in str(root) else None
-    for f in fnames:
-        _validate_type(f, "path-like", "fnames item")
-        if "://" in str(f):
-            raise ValueError(
-                f"fnames must be file paths, got the URL {f!r}: pass its path "
-                "relative to the dataset root instead"
-            )
-        p = Path(f)
-        if local_root is not None and p.is_relative_to(local_root):
-            p = p.relative_to(local_root)
-        if p.is_absolute() or ".." in p.parts:
-            where = f"inside root {root}" if root is not None else "relative to root"
-            raise ValueError(f"fnames item {f!r} is not {where}")
-        yield f, p
-
-
-def _is_applicable_sidecar(rel, bp, rec_suffix, rec_entities, sidecar_dirs):
-    """Return True if ``rel`` is a summary file or sidecar applicable to ``bp``."""
-    stem, ext = _split_bids_ext(rel.name)
-    parts = stem.split("_")
-    suffix = parts[-1]
-    if not all("-" in part for part in parts[:-1]):
-        return False
-
-    allowed_exts = (
-        ".json",
-        ".tsv",
-        ".tsv.gz",
-        *((".mrk", ".pos") if bp.datatype == "meg" else ()),
-    )
-    if ext not in allowed_exts or rel.parent not in sidecar_dirs:
-        return False
-    if suffix == "participants":
-        return rel.parent == Path(".") and not parts[:-1]
-    if suffix == "sessions":
-        if rel.parent not in (Path("."), Path(f"sub-{bp.subject}")):
-            return False
-    elif suffix not in _SIDECAR_TABLE_SUFFIXES and suffix not in (
-        rec_suffix,
-        bp.datatype,
-    ):
-        return False
-    if ext in (".tsv", ".tsv.gz") and suffix == rec_suffix:
-        return False  # e.g. *_motion.tsv or *_physio.tsv.gz is the recording itself
-
-    fname_entities = _entities_without_split(rel.name)
-    if "space" not in rec_entities and suffix in (
-        "electrodes",
-        "optodes",
-        "coordsystem",
-    ):
-        fname_entities.pop("space", None)
-    if "acquisition" not in rec_entities and suffix in ("markers", "headshape"):
-        fname_entities.pop("acquisition", None)
-    return fname_entities.items() <= rec_entities.items()
-
-
-def _is_recording_part(rel, rec_dir, rec_ext, rec_suffix, rec_entities, companions):
-    """Return True if ``rel`` is part of the recording or its companion files."""
-    if not rel.is_relative_to(rec_dir) or rel == rec_dir:
-        return False
-    in_rec_dir = rel.relative_to(rec_dir)
-    if len(in_rec_dir.parts) > 1:
-        top = in_rec_dir.parts[0]
-        top_stem, top_ext = _split_bids_ext(top)
-        is_bti_dir = rec_ext in (None, ".pdf") and not top_ext
-        same_dir_ext = (
-            top_ext in (".ds", ".mefd") or is_bti_dir
-            if rec_ext is None
-            else (top_ext == rec_ext or is_bti_dir)
-        )
-        return (
-            same_dir_ext
-            and top_stem.rsplit("_", 1)[-1] == rec_suffix
-            and _entities_without_split(top) == rec_entities
-        )
-
-    stem, ext = _split_bids_ext(rel.name)
-    if not rel.name.startswith("sub-"):
-        return ext in companions
-    if (
-        stem.rsplit("_", 1)[-1] != rec_suffix
-        or _entities_without_split(rel.name) != rec_entities
-        or ext == ".json"
-    ):
-        return False
-    if rec_ext is None:
-        return ext in ALLOWED_FILENAME_EXTENSIONS or ext in (".BDF", ".fdt")
-    return ext.lower() == rec_ext.lower() or ext in companions
-
-
-def _find_recording_files(bids_path, fnames):
-    """Filter ``fnames`` to all files associated with ``bids_path``."""
-    if bids_path.subject is None:
-        raise ValueError("The subject of the BIDSPath must be set.")
-    bp = bids_path.copy()
-    if bp.datatype is None and bp.suffix in _BIDS_DATATYPES:
-        bp.update(datatype=bp.suffix)
-    if bp.datatype is None:
-        raise ValueError(
-            "The datatype (or a datatype suffix) of the BIDSPath must be set."
-        )
-
-    items = list(_normalize_fnames(fnames, bp.root))
-    sub_dir = Path(f"sub-{bp.subject}")
-    ses_dir = sub_dir / f"ses-{bp.session}" if bp.session else sub_dir
-    rec_dir = ses_dir / bp.datatype
-    sidecar_dirs = {Path("."), sub_dir, sub_dir / bp.datatype, ses_dir, rec_dir}
-
-    rec_suffix = bp.suffix or bp.datatype
-    rec_entities = {
-        k: v for k, v in bp.entities.items() if v is not None and k != "split"
-    }
-    rec_ext = bp.extension
-    if rec_ext is None:
-        for _, rel in items:
-            if rel.parent == rec_dir and rel.name.startswith("sub-"):
-                stem, ext = _split_bids_ext(rel.name)
-                if (
-                    ext in _COMPANION_EXTS
-                    and stem.rsplit("_", 1)[-1] == rec_suffix
-                    and _entities_without_split(rel.name) == rec_entities
-                ):
-                    rec_ext = ext
-                    break
-    companions = _COMPANION_EXTS.get(rec_ext, ())
-
-    matched = []
-    for orig, rel in items:
-        if not rel.parts or any(part.startswith(".") for part in rel.parts):
-            continue
-        if (
-            rel == Path("dataset_description.json")
-            or _is_applicable_sidecar(rel, bp, rec_suffix, rec_entities, sidecar_dirs)
-            or _is_recording_part(
-                rel, rec_dir, rec_ext, rec_suffix, rec_entities, companions
-            )
-        ):
-            matched.append(orig)
-    return matched
-
-
 def _return_root_paths(
     root,
     datatype=None,
@@ -3409,9 +3241,24 @@ def _return_root_paths(
         if entities.get("session"):
             start += (f"ses-{entities['session']}",)
     if fnames is not None:
+        if isinstance(fnames, str | os.PathLike) or not isinstance(fnames, Iterable):
+            raise TypeError(
+                f"fnames must be an iterable of path-like, got {type(fnames)}"
+            )
         cands = {}
-        for _, p in _normalize_fnames(fnames, root):
+        for f in fnames:
+            _validate_type(f, "path-like", "fnames item")
+            if "://" in str(f):
+                raise ValueError(
+                    f"fnames must be file paths, got the URL {f!r}: pass its path "
+                    "relative to the dataset root instead"
+                )
+            p = Path(f)
+            if p.is_relative_to(root):
+                p = p.relative_to(root)
             rel = p.parts
+            if p.is_absolute() or ".." in rel:
+                raise ValueError(f"fnames item {f!r} is not inside root {root}")
             for i in range(1, len(rel) + 1):
                 if i == len(rel) or rel[i - 1].endswith((".ds", ".mefd")):
                     cands[rel[:i]] = None

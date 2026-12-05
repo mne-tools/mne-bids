@@ -1197,198 +1197,66 @@ def test_find_matching_sidecar_inherit(tmp_path, root):
         f"{ds}/sub-01/eeg/sub-01_task-rest_events.json",  # another suffix
         f"{ds.rsplit('/', 1)[0]}/task-rest_eeg.json",  # outside root
         expected[0],
+        f"{ds}/sub-01/eeg/sub-01_space-CapTrak_coordsystem.json",
     ]
     bp = BIDSPath(subject="01", task="rest", datatype="eeg", suffix="eeg", root=root)
     assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
+    # the recording has no space, but its coordsystem.json may name one
+    kw = dict(suffix="coordsystem", inherit=True, candidates=candidates)
+    assert bp.find_matching_sidecar(**kw) == candidates[-1:]
     assert bp.find_matching_sidecar(candidates=candidates) == expected[-1]
     rel = [fname.removeprefix(f"{ds}/") for fname in candidates]  # e.g. a repo listing
     expected = [fname.removeprefix(f"{ds}/") for fname in expected]
     assert bp.find_matching_sidecar(inherit=True, candidates=rel) == expected
 
 
-def test_find_recording_files(tmp_path):
-    """Test BIDSPath.find_recording_files across formats, roots, and errors."""
-    eeg = "sub-01/ses-01/eeg"
+@pytest.mark.parametrize("root", [None, "/data/ds", "hf://datasets/user/ds"])
+def test_find_recording_files(root):
+    """Test selecting one recording and its metadata from a file inventory."""
+    eeg = "sub-01/ses-01/eeg/sub-01_ses-01"
     needed = [
         "dataset_description.json",
         "participants.tsv",
         "participants.json",
         "task-rest_eeg.json",
         "sub-01/sub-01_sessions.tsv",
-        "sub-01/eeg/sub-01_eeg.json",
         "sub-01/ses-01/sub-01_ses-01_scans.tsv",
-        f"{eeg}/sub-01_ses-01_space-CapTrak_electrodes.tsv",
-        f"{eeg}/sub-01_ses-01_space-CapTrak_coordsystem.json",
-        f"{eeg}/sub-01_ses-01_task-rest_events.tsv",
-        f"{eeg}/sub-01_ses-01_task-rest_events.json",
-        f"{eeg}/sub-01_ses-01_task-rest_channels.tsv",
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.edf",
+        f"{eeg}_space-CapTrak_electrodes.tsv",
+        f"{eeg}_space-CapTrak_coordsystem.json",
+        f"{eeg}_task-rest_events.tsv",
+        f"{eeg}_task-rest_channels.tsv",
+        f"{eeg}_task-rest_eeg.vhdr",
+        f"{eeg}_task-rest_eeg.eeg",
+        f"{eeg}_task-rest_eeg.vmrk",
     ]
     noise = [
         "README",
-        ".git/config",
-        "sub-01/participants.tsv",
-        f"{eeg}/sub-01_ses-01_sessions.tsv",
-        "task-rest_bold.json",
         "task-rest_acq-x_eeg.json",
-        f"{eeg}/unused.edf",
-        f"{eeg}/sub-01_ses-01_task-motor_eeg.edf",
-        f"{eeg}/sub-01_ses-01_task-motor_events.tsv",
+        f"{eeg}_task-rest_run-1_eeg.edf",  # run=None means no run, not any run
+        f"{eeg}_task-motor_eeg.eeg",
         "sub-02/ses-01/eeg/sub-02_ses-01_task-rest_eeg.edf",
-        "derivatives/pipe/sub-01/ses-01/eeg/sub-01_ses-01_task-rest_eeg.edf",
-        "sourcedata/sub-01/eeg/sub-01_task-rest_eeg.edf",
+        "derivatives/pipe/sub-01/ses-01/eeg/sub-01_ses-01_task-rest_eeg.vhdr",
     ]
-    bp = BIDSPath(
-        subject="01",
-        session="01",
-        task="rest",
-        datatype="eeg",
-        suffix="eeg",
-        extension=".edf",
-    )
-    assert bp.find_recording_files(f for f in [*needed, *noise]) == needed
-    bp_root = bp.copy().update(root=tmp_path)
-    assert bp_root.find_recording_files([tmp_path / f for f in [*needed, *noise]]) == [
-        tmp_path / f for f in needed
-    ]
-    for uri_root in (tmp_path, "hf://datasets/user/ds", "s3://bucket/ds/"):
-        assert (
-            bp.copy().update(root=uri_root).find_recording_files([*needed, *noise])
-            == needed
-        )
-
-    # BrainVision (.vhdr + signal.eeg + .vmrk), also when extension=None
-    bv_inv = [
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.vhdr",
-        f"{eeg}/signal.eeg",
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.vmrk",
-        f"{eeg}/unused.edf",
-        f"{eeg}/sub-01_ses-01_task-motor_eeg.vhdr",
-        f"{eeg}/sub-01_ses-01_task-motor_eeg.eeg",
-    ]
+    bp = BIDSPath(subject="01", session="01", task="rest", datatype="eeg", root=root)
     for ext in (".vhdr", None):
-        assert (
-            bp.copy().update(extension=ext).find_recording_files(bv_inv) == bv_inv[:3]
-        )
+        assert bp.update(extension=ext).find_recording_files(noise + needed) == needed
+    if root is not None:  # paths may also include the root
+        inventory = [f"{root}/{fname}" for fname in noise + needed]
+        assert bp.find_recording_files(inventory) == inventory[len(noise) :]
 
-    # EEGLAB (.set/.fdt) and Curry (.cdt/.cdt.dpa/.cdt.cef)
-    set_inv = [
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.set",
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.fdt",
-        f"{eeg}/sub-01_ses-01_task-motor_eeg.fdt",
-    ]
-    assert (
-        bp.copy().update(extension=".set").find_recording_files(set_inv) == set_inv[:2]
-    )
-    cdt_inv = [
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.cdt",
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.cdt.dpa",
-        f"{eeg}/sub-01_ses-01_task-rest_eeg.cdt.cef",
-        f"{eeg}/sub-01_ses-01_task-motor_eeg.cdt.dpa",
-    ]
-    assert (
-        bp.copy().update(extension=".cdt", check=False).find_recording_files(cdt_inv)
-        == cdt_inv[:3]
-    )
-
-    # Split FIF, KIT (acq-pre markers + headshape), CTF (.ds), BTi, and MEF3 (.mefd)
-    fif_inv = [
-        "sub-01/meg/sub-01_task-rest_split-01_meg.fif",
-        "sub-01/meg/sub-01_task-rest_split-02_meg.fif",
-        "sub-01/meg/sub-01_acq-crosstalk_meg.fif",
-    ]
-    for sp in (None, "01"):
-        fif_bp = BIDSPath(
-            subject="01", task="rest", split=sp, datatype="meg", extension=".fif"
-        )
-        assert fif_bp.find_recording_files(fif_inv) == fif_inv[:2]
-
-    kit_inv = [
-        "sub-01/meg/sub-01_acq-HEAD_headshape.pos",
-        "sub-01/meg/sub-01_task-rest_acq-pre_markers.mrk",
-        "sub-01/meg/sub-01_task-rest_meg.con",
-        "sub-01/meg/sub-01_task-motor_acq-pre_markers.mrk",
-    ]
-    kit_bp = BIDSPath(subject="01", task="rest", datatype="meg", extension=".con")
-    assert kit_bp.find_recording_files(kit_inv) == kit_inv[:3]
-
-    ds_inv = [
-        "sub-01/meg/sub-01_task-rest_meg.ds/a.res4",
-        "sub-01/meg/sub-01_task-rest_meg.ds/a.meg4",
-        "sub-01/meg/sub-01_task-motor_meg.ds/a.meg4",
-    ]
-    ds_bp = BIDSPath(subject="01", task="rest", datatype="meg", extension=".ds")
-    assert ds_bp.find_recording_files(ds_inv) == ds_inv[:2]
-
-    bti_inv = [
-        "sub-01/meg/sub-01_task-rest_meg/c,rfDC",
-        "sub-01/meg/sub-01_task-rest_meg/config",
-        "sub-01/meg/sub-01_task-motor_meg/c,rfDC",
-    ]
-    bti_bp = BIDSPath(subject="01", task="rest", datatype="meg", extension=".pdf")
-    assert bti_bp.find_recording_files(bti_inv) == bti_inv[:2]
-
-    mefd_inv = [
-        "sub-01/ieeg/sub-01_task-rest_ieeg.mefd/ch1.timd/seg.tdat",
-        "sub-01/ieeg/sub-01_task-other_ieeg.mefd/ch1.timd/seg.tdat",
-    ]
-    mefd_bp = BIDSPath(subject="01", task="rest", suffix="ieeg", extension=".mefd")
-    assert mefd_bp.find_recording_files(mefd_inv) == mefd_inv[:1]
-
-    # Validation errors
-    with pytest.raises(TypeError, match="iterable of path-like"):
-        bp.find_recording_files("sub-01_eeg.edf")
-    with pytest.raises(ValueError, match="subject"):
-        BIDSPath(task="rest", datatype="eeg").find_recording_files(needed)
-    with pytest.raises(ValueError, match="datatype"):
-        BIDSPath(subject="01").find_recording_files(needed)
-    with pytest.raises(ValueError, match="relative to root"):
-        bp.find_recording_files(["../outside.json"])
-    with pytest.raises(ValueError, match="not inside root"):
-        bp_root.find_recording_files(["../outside.json"])
-    with pytest.raises(ValueError, match="URL"):
-        bp_root.find_recording_files(["s3://bucket/ds/participants.tsv"])
-
-
-def test_find_recording_files_read_raw_bids(tmp_path):
-    """Test that copying only find_recording_files() feeds read_raw_bids."""
-    pytest.importorskip("pybv")
-    source, subset = tmp_path / "src_bids", tmp_path / "sub_bids"
-    raw = mne.io.RawArray(
-        [[1e-5, -1e-5] * 25], mne.create_info(["Fp1"], 100.0, "eeg"), verbose="error"
-    )
-    raw.info["line_freq"] = 50.0
-    raw.set_annotations(mne.Annotations([0.1], [0.1], ["stim"]))
-    for sub, tsk in (("01", "rest"), ("01", "motor"), ("02", "rest")):
-        write_raw_bids(
-            raw,
-            BIDSPath(subject=sub, session="01", task=tsk, datatype="eeg", root=source),
-            allow_preload=True,
-            format="BrainVision",
-            overwrite=True,
-            verbose="error",
-        )
-    hdr = source / "sub-01/ses-01/eeg/sub-01_ses-01_task-rest_eeg.vhdr"
-    hdr.write_text(hdr.read_text().replace(hdr.with_suffix(".eeg").name, "signal.eeg"))
-    hdr.with_suffix(".eeg").rename(hdr.with_name("signal.eeg"))
-    # Move channels.tsv up to sub-01/eeg/ so read_raw_bids relies on subject-level dir
-    ses_ch = source / "sub-01/ses-01/eeg/sub-01_ses-01_task-rest_channels.tsv"
-    (source / "sub-01/eeg").mkdir()
-    ses_ch.write_text(ses_ch.read_text().replace("good", "bad"))
-    ses_ch.rename(source / "sub-01/eeg/sub-01_channels.tsv")
-    inventory = [
-        p.relative_to(source).as_posix() for p in source.rglob("*") if p.is_file()
-    ]
-    rec_bp = get_bids_path_from_fname(hdr.relative_to(source), check=False)
-    for rel in rec_bp.find_recording_files(inventory):
-        (subset / rel).parent.mkdir(parents=True, exist_ok=True)
-        sh.copyfile(source / rel, subset / rel)
-    assert not (subset / "sub-02").exists()
-    assert not list((subset / "sub-01/ses-01/eeg").glob("*_task-motor_*"))
-    loaded = read_raw_bids(subset / hdr.relative_to(source), verbose="error")
-    assert loaded.info["line_freq"] == 50.0
-    assert loaded.info["bads"] == ["Fp1"]
-    assert list(loaded.annotations.description) == ["stim"]
+    # split FIF, and CTF/MEF3 directories with their contents
+    meg = "sub-01/meg/sub-01_task"
+    other = [f"{meg}-motor_meg.ds/a.meg4", "sub-01/meg/sub-01_acq-crosstalk_meg.fif"]
+    for kwargs, files in (
+        (
+            dict(datatype="meg", split="01"),
+            [f"{meg}-rest_split-01_meg.fif", f"{meg}-rest_split-02_meg.fif"],
+        ),
+        (dict(datatype="meg"), [f"{meg}-rest_meg.ds/a.res4", f"{meg}-rest_meg.ds/b"]),
+        (dict(datatype="ieeg"), ["sub-01/ieeg/sub-01_task-rest_ieeg.mefd/ch1/seg"]),
+    ):
+        bp = BIDSPath(subject="01", task="rest", root=root, **kwargs)
+        assert bp.find_recording_files(other + files) == files
 
 
 def test_find_matching_sidecar_basic(bids_root, tmp_path, path_counter, fast_sidecar):
