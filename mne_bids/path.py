@@ -35,9 +35,16 @@ from mne_bids.config import (
     ALLOWED_PATH_ENTITIES_SHORT,
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
+    EPHY_ALLOWED_DATATYPES,
     _get_readers,
 )
-from mne_bids.tsv_handler import _detect_file_encoding, _drop, _from_tsv, _to_tsv
+from mne_bids.tsv_handler import (
+    _detect_file_encoding,
+    _drop,
+    _from_tsv,
+    _read_tsv_rows,
+    _to_tsv,
+)
 from mne_bids.utils import (
     _check_empty_room_basename,
     _check_key_val,
@@ -1395,7 +1402,15 @@ class BIDSPath:
             candidates=candidates,
         )
 
-    def read_sidecar(self, suffix=None, *, inherit=False, on_error="raise"):
+    def read_sidecar(
+        self,
+        suffix=None,
+        *,
+        inherit=False,
+        on_error="raise",
+        candidates=None,
+        read_bytes=None,
+    ):
         """Read the matching JSON sidecar file(s).
 
         Parameters
@@ -1414,6 +1429,15 @@ class BIDSPath:
             ``'raise'``, raise a ``RuntimeError``. If ``'warn'``, emit a
             warning, and if ``'ignore'``, neither raise an exception nor a
             warning, and return an empty dictionary in both cases.
+        candidates : iterable of path-like | None
+            Pre-collected paths or URLs to choose the sidecar from instead
+            of listing directories on disk, as in
+            :meth:`find_matching_sidecar`.
+        read_bytes : callable | None
+            Callable taking a candidate path and returning its content as
+            bytes, used to read the chosen sidecar(s) instead of opening
+            them on the local filesystem (e.g. for remote candidates).
+            If ``None`` (default), files are read from disk.
 
         Returns
         -------
@@ -1427,7 +1451,152 @@ class BIDSPath:
         from mne_bids.read import _read_sidecar_json
 
         suffix = suffix or self.suffix or self.datatype
-        return _read_sidecar_json(self, suffix, on_error, inherit=inherit)
+        return _read_sidecar_json(
+            self,
+            suffix,
+            on_error,
+            inherit=inherit,
+            candidates=candidates,
+            read_bytes=read_bytes,
+        )
+
+    def read_metadata(self):
+        """Read the JSON sidecars and the data summary file rows of this path.
+
+        Returns
+        -------
+        metadata : dict
+            Dictionary containing BIDS metadata with the following keys:
+
+            * ``"sidecar"``: dict
+                Sidecar metadata, as returned by
+                :meth:`read_sidecar(inherit=True) <mne_bids.BIDSPath.read_sidecar>`.
+            * ``"participant"``: dict | None
+                This participant's row from `participants.tsv`_, or ``None``
+                when absent.
+            * ``"session"``: dict | None
+                This session's row from `sessions.tsv`_, or ``None`` when
+                absent.
+            * ``"scans"``: list of dict
+                Row(s) from `scans.tsv`_ for the resolved recording: a single
+                row normally, multiple rows only for split recordings (when
+                ``split`` is ``None``), or ``[]`` when ``scans.tsv`` is absent
+                or the recording is unlisted (which emits a warning).
+            * ``"data_dictionary"``: dict
+                Column descriptions from the inherited ``participants.json``,
+                ``sessions.json``, and ``scans.json`` sidecars, keyed by
+                ``"participant"``, ``"session"``, and ``"scans"``.
+
+            Any ``n/a`` values in TSV files are converted to ``None``;
+            ``acq_time`` values become timezone-aware datetimes and
+            ``age``, ``height``, ``weight`` become floats.
+
+        Notes
+        -----
+        .. versionadded:: 0.21
+
+        A single call resolves to exactly one recording on disk: ``root`` and
+        ``subject`` must be set (and ``session`` when ``ses-*`` directories
+        exist), and the path must match a unique recording (raising
+        ``FileNotFoundError`` if none match or ``RuntimeError`` if multiple
+        recordings match).
+
+        The `participants.tsv`_, `sessions.tsv`_, and `scans.tsv`_ files are
+        optional in BIDS, so missing files or rows return ``None`` / ``[]``
+        instead of raising; a recording that exists on disk but is not listed
+        in ``scans.tsv`` emits a warning.
+        """
+        if self.root is None:
+            raise ValueError("The root of the BIDSPath must be set to read metadata.")
+        if self.subject is None:
+            raise ValueError(
+                "The subject of the BIDSPath must be set to read metadata. "
+                "Please specify 'subject' (and any other entities needed to "
+                "identify a single recording)."
+            )
+        bp = (
+            self.copy().update(datatype=self.suffix)
+            if self.datatype is None and self.suffix in _BIDS_DATATYPES
+            else self
+        )
+        root, sub, ses = bp.root, bp.subject, bp.session
+        with _share_dir_listings():
+            rec_fpath, exact = _resolve_single_recording(bp)
+            if exact:
+                sidecar_bp = bp
+            else:
+                if bp.datatype is None and rec_fpath.parent.name in _BIDS_DATATYPES:
+                    bp = bp.copy().update(datatype=rec_fpath.parent.name)
+                rec_entities = {
+                    k: v
+                    for k, v in get_entities_from_fname(
+                        rec_fpath.name, on_error="ignore"
+                    ).items()
+                    if v is not None and k in ALLOWED_PATH_ENTITIES_SHORT.values()
+                }
+                rec_suffix = rec_fpath.name.partition(".")[0].rsplit("_", 1)[-1]
+                sidecar_bp = bp.copy().update(
+                    check=False,
+                    **rec_entities,
+                    suffix=rec_suffix if "-" not in rec_suffix else bp.suffix,
+                )
+            scans_file = bp.find_matching_sidecar(
+                suffix="scans", extension=".tsv", on_error="ignore"
+            )
+            scan_rows = []
+            if scans_file is not None:
+                rows = _read_tsv_rows(scans_file, "filename", cache=False)
+                fnames = [Path(k) for k in rows]
+                ind, _ = _find_scan_row(
+                    fnames, rec_fpath, bp.datatype, scans_file.parent
+                )
+                if ind is not None:
+                    inds = {ind}
+                    if bp.split is None:
+                        key = _SPLIT_RE.sub("", fnames[ind].as_posix())
+                        inds = {
+                            i
+                            for i, f in enumerate(fnames)
+                            if _SPLIT_RE.sub("", f.as_posix()) == key
+                        }
+                else:
+                    warn(f"{rec_fpath.name} is not listed in {scans_file.name}.")
+                    inds = set()
+                vals = list(rows.values())
+                scan_rows = [vals[i].copy() for i in sorted(inds)]
+
+            participants = root / "participants.tsv"
+            sessions = (
+                BIDSPath(
+                    subject=sub, suffix="sessions", extension=".tsv", root=root
+                ).fpath
+                if ses is not None
+                else None
+            )
+            prow = (
+                _read_tsv_rows(participants, "participant_id", "sub-").get(sub)
+                if participants.is_file()
+                else None
+            )
+            srow = (
+                _read_tsv_rows(sessions, "session_id", "ses-").get(ses)
+                if sessions is not None and _sidecar_is_file(sessions, root)
+                else None
+            )
+            return dict(
+                sidecar=sidecar_bp.read_sidecar(inherit=True, on_error="ignore"),
+                participant=prow.copy() if prow is not None else None,
+                session=srow.copy() if srow is not None else None,
+                scans=scan_rows,
+                data_dictionary={
+                    key: bp.read_sidecar(suffix, inherit=True, on_error="ignore")
+                    for key, suffix in (
+                        ("participant", "participants"),
+                        ("session", "sessions"),
+                        ("scans", "scans"),
+                    )
+                },
+            )
 
     @property
     def meg_calibration_fpath(self):
@@ -2245,9 +2414,13 @@ def _find_matching_sidecar(
 
 def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=None):
     """Find all sidecar files that apply to a recording, from the root down."""
-    if bids_path.datatype is None and bids_path.suffix in ALLOWED_DATATYPES:
+    if bids_path.datatype is None and bids_path.suffix in _BIDS_DATATYPES:
         bids_path = bids_path.copy().update(datatype=bids_path.suffix)
-    if bids_path.datatype is None:
+    if bids_path.datatype is None and suffix not in (
+        "participants",
+        "sessions",
+        "scans",
+    ):
         raise ValueError(
             "The datatype of the BIDSPath must be set to find inherited sidecar files."
         )
@@ -2297,6 +2470,122 @@ _ext_map = {  # these sidecar files should only ever have these extensions
     "coordsystem": ".json",
     "electrodes": ".tsv",
 }
+
+_SCAN_COMPANIONS = (
+    (".vhdr", ".eeg", ".vmrk"),
+    (".set", ".fdt"),
+    (".lay", ".dat"),
+    (".pdf", ""),
+)
+
+
+_COMPANION_EXTS = frozenset(
+    (*(e for _, *rest in _SCAN_COMPANIONS for e in rest if e), ".bval", ".bvec")
+)
+_SPLIT_RE = re.compile(r"_split-\d+")
+_SAME_SUFFIX_DATATYPES = frozenset(
+    (*EPHY_ALLOWED_DATATYPES, "beh", "dwi", "motion", "pet")
+)
+
+
+def _resolve_single_recording(bp):
+    """Resolve ``bp`` to a single recording path on disk, or raise."""
+    if (
+        bp.datatype
+        and bp.suffix
+        and bp.extension
+        and bp.extension != ".json"
+        and (fpath := bp.fpath).exists()
+    ):
+        return fpath, True
+
+    base = bp.root / f"sub-{bp.subject}"
+    if bp.session is not None:
+        base = base / f"ses-{bp.session}"
+    try:
+        with os.scandir(base) as it:
+            entries = [e for e in it if not e.name.startswith(".")]
+    except FileNotFoundError:
+        entries = []
+    if bp.session is None and (
+        ses_dirs := sorted(
+            e.name for e in entries if e.name.startswith("ses-") and e.is_dir()
+        )
+    ):
+        raise ValueError(
+            f"Subject 'sub-{bp.subject}' has session directories "
+            f"({', '.join(ses_dirs)}); please specify 'session' in "
+            "the BIDSPath to resolve a single recording."
+        )
+
+    dtypes = (bp.datatype,) if bp.datatype is not None else _BIDS_DATATYPES
+    fpaths = []
+    for e in entries:
+        if e.is_dir() and e.name in dtypes:
+            with os.scandir(e.path) as it:
+                for f in it:
+                    name = f.name
+                    if (
+                        not name.startswith(".")
+                        and "." in name
+                        and (f.is_file() or name.endswith((".ds", ".mefd", ".pdf")))
+                        and not name.endswith(".json")
+                    ):
+                        fpaths.append(Path(f.path))
+
+    matches = _filter_fnames(
+        fpaths,
+        suffix=bp.suffix,
+        extension=bp.extension,
+        **{k: v for k, v in bp.entities.items() if v is not None},
+    )
+    if bp.suffix is None:
+        matches = [
+            p
+            for p in matches
+            if (
+                p.name.partition(".")[0].rsplit("_", 1)[-1] == p.parent.name
+                if p.parent.name in _SAME_SUFFIX_DATATYPES
+                else not p.name.endswith((".tsv", ".tsv.gz"))
+                and p.name.partition(".")[0].rsplit("_", 1)[-1] != "photo"
+            )
+        ]
+    if bp.extension is None:
+        matches = [p for p in matches if _parse_ext(p)[1] not in _COMPANION_EXTS]
+    if bp.split is None:
+        grouped = {}
+        for p in matches:
+            grouped.setdefault(_SPLIT_RE.sub("", p.as_posix()), p)
+        matches = list(grouped.values())
+
+    if not matches:
+        raise FileNotFoundError(
+            f"No recording file found matching {bp!r}. "
+            "Please check the path or specify valid BIDSPath entities."
+        )
+    if len(matches) > 1:
+        found_str = "\n".join(f"    {p}" for p in matches)
+        raise RuntimeError(
+            f"Found {len(matches)} recordings matching {bp!r}:\n{found_str}\n"
+            "Please specify additional BIDSPath entities (such as task, run, "
+            "acquisition, or extension) to resolve a single recording."
+        )
+    return matches[0], False
+
+
+def _find_scan_row(fnames, rec_fpath, datatype, scans_dir=None):
+    """Find the row index in ``scans.tsv`` matching ``rec_fpath``."""
+    bases = [Path(datatype or "") / rec_fpath.name]
+    if scans_dir and rec_fpath.is_relative_to(scans_dir):
+        bases.insert(0, rec_fpath.relative_to(scans_dir))
+    exts = next(
+        (g for g in _SCAN_COMPANIONS if rec_fpath.suffix in g), (rec_fpath.suffix,)
+    )
+    for base in bases:
+        for ext in (base.suffix, *(e for e in exts if e != base.suffix)):
+            if (cand := base.with_suffix(ext)) in fnames:
+                return fnames.index(cand), cand
+    return None, bases[-1]
 
 
 _DIR_LISTINGS = contextvars.ContextVar("_DIR_LISTINGS", default=None)
@@ -2440,7 +2729,7 @@ def get_datatypes(root, *, verbose=None):
         ``root``.
     """
     datatypes = list()
-    for sub_dir in glob.iglob(os.path.join(root, "sub-*/*/"), recursive=True):
+    for sub_dir in glob.iglob(os.path.join(glob.escape(str(root)), "sub-*/*/")):
         _dir = Path(sub_dir).parts[-1]
         if _dir in _DATATYPE_LIST:
             if _dir not in datatypes:
@@ -2448,7 +2737,7 @@ def get_datatypes(root, *, verbose=None):
         # Check session subdirs
         elif not _dir.startswith("ses-"):
             continue
-        for next_dir in glob.iglob(os.path.join(sub_dir, "*/")):
+        for next_dir in glob.iglob(os.path.join(glob.escape(sub_dir), "*/")):
             _dir = Path(next_dir).parts[-1]
             if _dir in _DATATYPE_LIST and _dir not in datatypes:
                 datatypes.append(_dir)
@@ -2838,6 +3127,8 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
     # TODO We do this to ensure we don't accidentally pick up any "spurious"
     # TODO sub-directories. But is that really necessary with valid BIDS data?
     modalities_in_dataset = get_datatypes(root=root)
+    if not op.isdir(subject_dir):  # missing, not unreadable
+        return []
     subdirs = [f.name for f in os.scandir(subject_dir) if f.is_dir()]
     available_modalities = [s for s in subdirs if s in modalities_in_dataset]
     return available_modalities
