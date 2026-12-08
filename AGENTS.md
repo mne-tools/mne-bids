@@ -136,7 +136,7 @@ Never:
 - skip, `xfail`, loosen, or delete an existing test to make a change pass;
 - bypass hooks (`git commit --no-verify`) or silence warnings or lint rules instead of
   fixing them;
-- commit data files or large binaries;
+- commit data files or binaries;
 - adapt code whose license is not BSD-compatible or cannot be determined.
 
 ## Things to know
