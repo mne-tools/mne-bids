@@ -1463,6 +1463,54 @@ def test_bids_path_inference(bids_root):
     assert str(channels_fname.fpath) == str(extra_file)
 
 
+def test_infer_datatype_non_ephys(tmp_path):
+    """Test datatype inference and get_datatypes across BIDS datatypes."""
+    for dt in _BIDS_DATATYPES:
+        (tmp_path / "sub-01" / dt).mkdir(parents=True)
+    assert get_datatypes(tmp_path) == _BIDS_DATATYPES
+
+    # ses-01: anat + eeg; ses-02: anat only; ses-03: eeg only
+    t1w_01 = tmp_path / "sub-01" / "ses-01" / "anat" / "sub-01_ses-01_T1w.nii.gz"
+    eeg_01 = tmp_path / "sub-01" / "ses-01" / "eeg" / "sub-01_ses-01_task-rest_eeg.vhdr"
+    t1w_02 = tmp_path / "sub-01" / "ses-02" / "anat" / "sub-01_ses-02_T1w.nii.gz"
+    eeg_03 = tmp_path / "sub-01" / "ses-03" / "eeg" / "sub-01_ses-03_task-rest_eeg.vhdr"
+    for f in (t1w_01, eeg_01, t1w_02, eeg_03):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.touch()
+    (t1w_01.parent / ".sub-01_ses-01_eeg.vhdr").touch()  # hidden file ignored
+
+    assert (
+        BIDSPath(subject="01", session="01", suffix="T1w", root=tmp_path).fpath
+        == t1w_01
+    )
+    assert (
+        BIDSPath(subject="01", session="01", task="rest", root=tmp_path).fpath == eeg_01
+    )
+    assert (
+        BIDSPath(subject="01", session="02", suffix="T1w", root=tmp_path).fpath
+        == t1w_02
+    )
+    with pytest.raises(ValueError, match="No electrophysiological data found"):
+        BIDSPath(subject="01", session="02", task="rest", root=tmp_path).fpath
+    with pytest.raises(ValueError, match="No data found for suffix 'T1w'"):
+        BIDSPath(subject="01", session="03", suffix="T1w", root=tmp_path).fpath
+    with pytest.raises(ValueError, match="No electrophysiological data found"):
+        BIDSPath(subject="01", session="03", suffix="nirs", root=tmp_path).fpath
+
+    # shared suffix present in two datatypes raises
+    dwi_s0 = tmp_path / "sub-01" / "ses-01" / "dwi" / "sub-01_ses-01_S0map.nii.gz"
+    anat_s0 = t1w_01.with_name("sub-01_ses-01_S0map.nii.gz")
+    dwi_s0.parent.mkdir(parents=True)
+    dwi_s0.touch()
+    assert (
+        BIDSPath(subject="01", session="01", suffix="S0map", root=tmp_path).fpath
+        == dwi_s0
+    )
+    anat_s0.touch()
+    with pytest.raises(RuntimeError, match="Found data of more than one"):
+        BIDSPath(subject="01", session="01", suffix="S0map", root=tmp_path).fpath
+
+
 def test_bids_path(bids_root):
     """Test usage of BIDSPath object."""
     bids_path = BIDSPath(
