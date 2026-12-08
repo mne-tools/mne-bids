@@ -105,7 +105,7 @@ the large one works and is tested.
   to the human rather than writing new code around them.
 - **Keep "find the files" separate from "do something with one file".** Functions that
   read or describe a recording take a path that resolves to exactly one recording and
-  raise otherwise; users who want many loop over `BIDSPath.match()` or
+  raise otherwise; users who want many can loop over `BIDSPath.match()` or
   `find_matching_paths()`.
 - **Add to an existing test before writing a new one.** Extend a test (ideally a
   parametrized one) that already builds the objects you need, then the existing test
