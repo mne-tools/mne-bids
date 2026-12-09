@@ -7,9 +7,12 @@ import codecs
 import gzip
 import io
 import json
+import math
 import re
 from collections import OrderedDict
 from copy import deepcopy
+from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -345,3 +348,61 @@ def _nansafe_to_str(value):
     if isinstance(value, float | np.floating) and np.isnan(value):
         return "n/a"
     return str(value)
+
+
+def _parse_acq_time(value):
+    from .utils import _convert_dt_to_utc  # avoid circular import
+
+    dt = datetime.fromisoformat(value.strip())
+    return dt.astimezone(UTC) if dt.tzinfo else _convert_dt_to_utc(dt)
+
+
+_NUMERIC_COLS = ("age", "height", "weight")
+
+
+def _typed(col, value, *, numeric_cols=_NUMERIC_COLS):
+    """Convert ``n/a`` to None and typed columns; keep what cannot be parsed."""
+    if value == "n/a":
+        return None
+    try:
+        if col == "acq_time":
+            return _parse_acq_time(value)
+        if col in numeric_cols and math.isfinite(v := float(value)):
+            return v
+    except (ValueError, OverflowError):
+        pass
+    return value  # e.g., an age of "89+" stays a string
+
+
+def _typed_row(row, *, numeric_cols=_NUMERIC_COLS):
+    return {k: _typed(k, v, numeric_cols=numeric_cols) for k, v in row.items()}
+
+
+def _parse_tsv_rows(fname, content, key_col):
+    from .utils import warn  # avoid circular import
+
+    table = _from_tsv(fname, content=content)
+    if key_col not in table:
+        raise ValueError(f"{fname} has no {key_col} column.")
+    rows, warned = {}, set()
+    for values in zip(*table.values(), strict=True):
+        row = dict(zip(table, values, strict=True))
+        key = row[key_col]
+        if key in rows:
+            if key not in warned:
+                warned.add(key)
+                warn(f"Duplicate {key_col} {key!r} in {fname}; keeping the first row.")
+        else:
+            rows[key] = row
+    return rows
+
+
+# Keep maxsize small: the key holds file bytes, so rewritten large tables stay bounded
+_tsv_rows_cached = lru_cache(maxsize=3)(_parse_tsv_rows)
+
+
+def _read_tsv_rows(fname, key_col, *, content=None, cache=True):
+    if content is None:
+        content = Path(fname).read_bytes()
+    parse = _tsv_rows_cached if cache else _parse_tsv_rows
+    return parse(str(fname), content, key_col)

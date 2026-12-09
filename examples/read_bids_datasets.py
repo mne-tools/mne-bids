@@ -32,6 +32,8 @@ inspect BIDS-formatted data.
 # -------
 # We are importing everything we need for this example:
 
+import pprint
+
 import openneuro
 from mne.datasets import sample
 
@@ -164,9 +166,7 @@ bids_path
 # :class:`~mne_bids.BIDSPath`; in our case, ``subject``, ``session`` and ``task``.
 #
 # .. note::
-#   There are many more supported entities, the most-commonly used among them
-#   probably being ``acquisition``. Please see
-#   :ref:`our introduction to BIDSPath <bidspath-example>` to learn more
+#   Please see :ref:`our introduction to BIDSPath <bidspath-example>` to learn more
 #   about entities, ``basename``, and ``BIDSPath`` in general.
 #
 # But what about that filename extension, now? :class:`~mne_bids.BIDSPath.fpath`, which
@@ -177,10 +177,20 @@ bids_path
 # extension too, by passing e.g. ``extension=".bdf"`` to :class:`~mne_bids.BIDSPath`.
 
 # %%
+# Read metadata
+# -------------
+#
+# Let's use :meth:`~mne_bids.BIDSPath.read_metadata` to review any relevant information
+# for this recording from ``participants.{json, tsv}``,
+# ``<match>_sessions.{json,tsv}`` and ``<match>_scans.{json, tsv}`` files:
+
+pprint.pprint(bids_path.read_metadata(), sort_dicts=False)
+
+# %%
 # Read the data
 # -------------
 #
-# Let's read the data! It's just a single line of code:
+# Finally, let's read the data! It's just a single line of code:
 
 raw = read_raw_bids(bids_path=bids_path, verbose=False)
 
