@@ -36,6 +36,7 @@ from mne_bids import (
 )
 from mne_bids.config import (
     _BIDS_DATATYPES,
+    ALLOWED_DATATYPE_EXTENSIONS,
     ALLOWED_DATATYPES,
     ALLOWED_FILENAME_SUFFIX,
     ALLOWED_PATH_ENTITIES_SHORT,
@@ -947,6 +948,16 @@ def test_schema_entities_order_and_validation():
         if isinstance(rule, Mapping)
         for suffix in rule.get("suffixes", ())
     } <= set(ALLOWED_FILENAME_SUFFIX)
+    schema_exts = dict()
+    for group in schema.rules.files.raw.values():
+        for rule in group.values():
+            for datatype in rule.get("datatypes", ()):
+                exts = {ext.rstrip("/") for ext in rule.get("extensions", ())}
+                schema_exts.setdefault(datatype, set()).update(exts)
+    for datatype, exts in ALLOWED_DATATYPE_EXTENSIONS.items():
+        if datatype in schema_exts and ".*" not in schema_exts[datatype]:
+            assert set(exts) <= schema_exts[datatype], datatype
+    assert set(schema_exts) - set(ALLOWED_DATATYPE_EXTENSIONS) <= {"beh", "micr"}
     long_names = list(ALLOWED_PATH_ENTITIES_SHORT.values())
     assert [k for k in ALLOWED_PATH_ENTITIES_SHORT if k != "split"] == [
         k for k in schema_order if k != "split"
@@ -2188,6 +2199,37 @@ def test_find_matching_paths_mefd(tmp_path):
     for kwargs in (dict(), dict(fnames=fnames)):
         paths = find_matching_paths(tmp_path, datatypes="ieeg", **kwargs)
         assert [path.fpath for path in paths] == [mefd], kwargs
+
+
+def test_find_matching_paths_recordings_only(tmp_path):
+    """Test that recordings_only keeps one file per recording and no sidecars."""
+    recordings = [
+        "sub-01/meg/sub-01_task-rest_split-01_meg.fif",
+        "sub-01/eeg/sub-01_task-rest_eeg.vhdr",
+        "sub-01/anat/sub-01_T1w.nii.gz",
+        "sub-01/func/sub-01_task-rest_bold.nii.gz",
+        "sub-01/motion/sub-01_task-rest_tracksys-x_motion.tsv",
+    ]
+    others = [
+        "participants.tsv",
+        "sub-01/meg/sub-01_task-rest_split-02_meg.fif",
+        "sub-01/meg/sub-01_acq-crosstalk_meg.fif",
+        "sub-01/meg/sub-01_acq-calibration_meg.dat",
+        "sub-01/meg/sub-01_task-rest_meg.json",
+        "sub-01/eeg/sub-01_task-rest_eeg.vmrk",
+        "sub-01/eeg/sub-01_task-rest_eeg.eeg",
+        "sub-01/eeg/sub-01_task-rest_events.tsv",
+        "sub-01/func/sub-01_task-rest_events.tsv",
+        "sub-01/motion/sub-01_task-rest_tracksys-x_channels.tsv",
+    ]
+    for fname in recordings + others:
+        (tmp_path / fname).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / fname).touch()
+    paths = find_matching_paths(tmp_path, recordings_only=True)
+    found = sorted(p.fpath.relative_to(tmp_path).as_posix() for p in paths)
+    assert found == sorted(recordings)
+    paths = BIDSPath(root=tmp_path, datatype="meg").match(recordings_only=True)
+    assert [p.fpath.relative_to(tmp_path).as_posix() for p in paths] == recordings[:1]
 
 
 @pytest.mark.parametrize("check", [False, True])

@@ -1138,7 +1138,14 @@ class BIDSPath:
             raise e
         return self
 
-    def match(self, *, ignore_json=True, ignore_nosub=False, check=False):
+    def match(
+        self,
+        *,
+        ignore_json=True,
+        ignore_nosub=False,
+        check=False,
+        recordings_only=False,
+    ):
         """Get a list of all matching paths in the root directory.
 
         Performs a recursive search, starting in ``.root`` (if set), based on
@@ -1156,6 +1163,11 @@ class BIDSPath:
             (default), the ``.check`` attribute of the returned
             :class:`mne_bids.BIDSPath` object will be set to ``True`` for paths that
             do conform to BIDS, and to ``False`` for those that don't.
+        recordings_only : bool
+            If ``True``, only returns one file per recording. See
+            :func:`mne_bids.find_matching_paths`. Defaults to ``False``.
+
+            .. versionadded:: 0.22
 
         Returns
         -------
@@ -1185,6 +1197,7 @@ class BIDSPath:
             check=check,
             ignore_json=ignore_json,
             ignore_nosub=ignore_nosub,
+            recordings_only=recordings_only,
             datatypes=[self.datatype] if self.datatype is not None else None,
             suffixes=[self.suffix] if self.suffix is not None else None,
             extensions=[self.extension] if self.extension is not None else None,
@@ -3157,6 +3170,7 @@ def find_matching_paths(
     check=False,
     ignore_json=False,
     ignore_nosub=False,
+    recordings_only=False,
     fnames=None,
 ):
     """Get list of all matching paths for all matching entity values.
@@ -3238,6 +3252,14 @@ def find_matching_paths(
     ignore_nosub : bool
         If ``True``, ignores all files that are not of the form ``root/sub-*``.
         Defaults to ``False``.
+    recordings_only : bool
+        If ``True``, only returns one file per recording: files whose extension
+        is a recording format of their datatype (such as ``.fif`` for ``meg``
+        or ``.nii.gz`` for ``anat``), without sidecars, the ``split-02`` and
+        later parts of split recordings, or MEG ``acq-crosstalk`` files.
+        Defaults to ``False``.
+
+        .. versionadded:: 0.22
     fnames : iterable of path-like | None
         File paths to filter instead of listing the files in ``root``, for
         example the members of an archive or the listing of a remote dataset.
@@ -3304,6 +3326,15 @@ def find_matching_paths(
     )
 
     bids_paths = _fnames_to_bidspaths(fpaths_filtered, root, check=check)
+    if recordings_only:
+        bids_paths = [
+            bp
+            for bp in bids_paths
+            if bp.extension in ALLOWED_DATATYPE_EXTENSIONS.get(bp.datatype, ())
+            and (bp.datatype != "motion" or bp.suffix == "motion")
+            and (bp.split is None or int(bp.split) == 1)
+            and bp.acquisition != "crosstalk"
+        ]
     return bids_paths
 
 

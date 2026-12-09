@@ -328,6 +328,10 @@ ALLOWED_DATATYPE_EXTENSIONS = {
     "ieeg": allowed_extensions_ieeg,
     "nirs": allowed_extensions_nirs,
     "motion": allowed_extensions_motion,
+    **{
+        datatype: [".nii", ".nii.gz"]
+        for datatype in ("anat", "dwi", "fmap", "func", "mrs", "perf", "pet")
+    },
 }
 
 # allow additional extensions that are not BIDS
