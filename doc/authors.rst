@@ -65,6 +65,7 @@
 .. _Thomas Binns: https://github.com/tsbinns
 .. _Thomas Hartmann: https://github.com/thht
 .. _Tom Donoghue: https://github.com/TomDonoghue
+.. _Varun Bajpai: https://github.com/MACVXACE
 .. _Vincent Gao: https://github.com/gaoflow
 .. _waldie11: https://github.com/waldie11
 .. _William Turner: https://bootstrapbill.github.io/

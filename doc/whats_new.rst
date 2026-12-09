@@ -19,7 +19,7 @@ Version 0.22 (unreleased)
 
 The following authors contributed for the first time. Thank you so much! 🤩
 
-* None yet
+* `Varun Bajpai`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
 

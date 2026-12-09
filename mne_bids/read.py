@@ -1539,8 +1539,9 @@ def read_raw_bids(
             and raw_path.is_symlink()
         ):
             target_path = raw_path.resolve()
-            logger.info(f"Resolving symbolic link: {raw_path} -> {target_path}")
-            raw_path = target_path
+            if target_path.suffix == ".fif":
+                logger.info(f"Resolving symbolic link: {raw_path} -> {target_path}")
+                raw_path = target_path
         config_path = None
 
     # Special-handle EDF filenames: we accept upper- and lower-case extensions
