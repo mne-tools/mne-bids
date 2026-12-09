@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.path &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>mne_bids.path &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=4771c022"></script>
+    <script src="../../_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -152,7 +152,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -542,7 +542,14 @@
     <span class="n">ENTITY_VALUE_TYPE</span><span class="p">,</span>
     <span class="n">_get_readers</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="n">_detect_file_encoding</span><span class="p">,</span> <span class="n">_drop</span><span class="p">,</span> <span class="n">_from_tsv</span><span class="p">,</span> <span class="n">_to_tsv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_detect_file_encoding</span><span class="p">,</span>
+    <span class="n">_drop</span><span class="p">,</span>
+    <span class="n">_from_tsv</span><span class="p">,</span>
+    <span class="n">_read_tsv_rows</span><span class="p">,</span>
+    <span class="n">_to_tsv</span><span class="p">,</span>
+    <span class="n">_typed_row</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_check_empty_room_basename</span><span class="p">,</span>
     <span class="n">_check_key_val</span><span class="p">,</span>
@@ -1966,6 +1973,152 @@
         <span class="k">return</span> <span class="n">_read_sidecar_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">suffix</span><span class="p">,</span> <span class="n">on_error</span><span class="p">,</span> <span class="n">inherit</span><span class="o">=</span><span class="n">inherit</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="BIDSPath.read_metadata">
+<a class="viewcode-back" href="../../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.read_metadata">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read_metadata</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Read the JSON sidecars and the data summary file rows of this path.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        metadata : dict</span>
+<span class="sd">            Dictionary containing BIDS metadata with the following keys:</span>
+
+<span class="sd">            * ``"sidecar"``: dict</span>
+<span class="sd">                Sidecar metadata, as returned by</span>
+<span class="sd">                :meth:`read_sidecar(inherit=True) &lt;mne_bids.BIDSPath.read_sidecar&gt;`.</span>
+<span class="sd">            * ``"participant"``: dict | None</span>
+<span class="sd">                This participant's row from `participants.tsv`_, or ``None``</span>
+<span class="sd">                when absent.</span>
+<span class="sd">            * ``"session"``: dict | None</span>
+<span class="sd">                This session's row from `sessions.tsv`_, or ``None`` when</span>
+<span class="sd">                absent.</span>
+<span class="sd">            * ``"scans"``: list of dict</span>
+<span class="sd">                Row(s) from `scans.tsv`_ for the resolved recording: a single</span>
+<span class="sd">                row normally, multiple rows only for split recordings (when</span>
+<span class="sd">                ``split`` is ``None``), or ``[]`` when ``scans.tsv`` is absent</span>
+<span class="sd">                or empty, or the recording is unlisted (which emits a warning).</span>
+<span class="sd">            * ``"data_dictionary"``: dict</span>
+<span class="sd">                Column descriptions from the inherited ``participants.json``,</span>
+<span class="sd">                ``sessions.json``, and ``scans.json`` sidecars, keyed by</span>
+<span class="sd">                ``"participant"``, ``"session"``, and ``"scans"``.</span>
+
+<span class="sd">            ``n/a`` values in TSV files become ``None``; ``acq_time`` values</span>
+<span class="sd">            become UTC datetimes (naive timestamps are interpreted in the</span>
+<span class="sd">            local timezone) and, in participant and session rows, ``age``,</span>
+<span class="sd">            ``height``, ``weight`` become floats. Values that cannot be</span>
+<span class="sd">            parsed (such as an ``age`` of ``89+``) stay strings.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If ``root`` or ``subject`` is not set.</span>
+<span class="sd">        FileNotFoundError</span>
+<span class="sd">            If no recording matching this path exists.</span>
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If more than one recording matches this path.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        .. versionadded:: 0.21</span>
+
+<span class="sd">        This path must identify exactly one recording, which is found as</span>
+<span class="sd">        :attr:`fpath` finds it. If none or several recordings match, specify</span>
+<span class="sd">        more entities (such as ``session``, ``task``, ``run``, ``datatype``,</span>
+<span class="sd">        or ``extension``). To read metadata across multiple recordings,</span>
+<span class="sd">        iterate over :func:`~mne_bids.find_matching_paths` with recording</span>
+<span class="sd">        ``suffixes`` and ``extensions``.</span>
+
+<span class="sd">        The `participants.tsv`_, `sessions.tsv`_, and `scans.tsv`_ files are</span>
+<span class="sd">        optional in BIDS, so missing files or rows return ``None`` / ``[]``</span>
+<span class="sd">        instead of raising; a recording that exists on disk but is not listed</span>
+<span class="sd">        in ``scans.tsv`` emits a warning.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Both 'root' and 'subject' must be set on BIDSPath to read metadata."</span>
+            <span class="p">)</span>
+        <span class="n">bp</span> <span class="o">=</span> <span class="bp">self</span>
+        <span class="k">if</span> <span class="n">bp</span><span class="o">.</span><span class="n">datatype</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">bp</span><span class="o">.</span><span class="n">suffix</span> <span class="ow">in</span> <span class="n">_BIDS_DATATYPES</span><span class="p">:</span>
+            <span class="n">bp</span> <span class="o">=</span> <span class="n">bp</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">datatype</span><span class="o">=</span><span class="n">bp</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span>
+
+        <span class="n">root</span> <span class="o">=</span> <span class="n">bp</span><span class="o">.</span><span class="n">root</span>
+        <span class="k">with</span> <span class="n">_share_dir_listings</span><span class="p">():</span>
+            <span class="c1"># TODO: without a datatype, fpath scans every subject (_infer_datatype</span>
+            <span class="c1"># calls get_datatypes(root)), which is slow; look in this subject only</span>
+            <span class="n">rec_fpath</span> <span class="o">=</span> <span class="n">bp</span><span class="o">.</span><span class="n">fpath</span>  <span class="c1"># raises RuntimeError if several files match</span>
+            <span class="k">if</span> <span class="n">bp</span><span class="o">.</span><span class="n">split</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">op</span><span class="o">.</span><span class="n">lexists</span><span class="p">(</span><span class="n">rec_fpath</span><span class="p">):</span>
+                <span class="c1"># MNE-Python renames X_meg.fif to X_split-01_meg.fif once it splits;</span>
+                <span class="c1"># fpath only tries split-01 when the suffix or extension is missing</span>
+                <span class="n">split_fpath</span> <span class="o">=</span> <span class="n">bp</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">split</span><span class="o">=</span><span class="s2">"01"</span><span class="p">)</span><span class="o">.</span><span class="n">fpath</span>
+                <span class="n">rec_fpath</span> <span class="o">=</span> <span class="n">split_fpath</span> <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">lexists</span><span class="p">(</span><span class="n">split_fpath</span><span class="p">)</span> <span class="k">else</span> <span class="n">rec_fpath</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">op</span><span class="o">.</span><span class="n">lexists</span><span class="p">(</span><span class="n">rec_fpath</span><span class="p">):</span>  <span class="c1"># a dangling link (git-annex) is fine</span>
+                <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"No recording found for </span><span class="si">{</span><span class="bp">self</span><span class="si">!r}</span><span class="s2"> (looked for </span><span class="si">{</span><span class="n">rec_fpath</span><span class="si">}</span><span class="s2">). "</span>
+                    <span class="s2">"Please check the path, or specify more entities to identify "</span>
+                    <span class="s2">"a single recording."</span>
+                <span class="p">)</span>
+            <span class="c1"># Do every lookup from the fully specified path of the recording</span>
+            <span class="n">rec_bp</span> <span class="o">=</span> <span class="n">get_bids_path_from_fname</span><span class="p">(</span><span class="n">rec_fpath</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+            <span class="n">scans_file</span> <span class="o">=</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">find_matching_sidecar</span><span class="p">(</span>
+                <span class="n">suffix</span><span class="o">=</span><span class="s2">"scans"</span><span class="p">,</span> <span class="n">extension</span><span class="o">=</span><span class="s2">".tsv"</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"ignore"</span>
+            <span class="p">)</span>
+            <span class="n">scan_rows</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">if</span> <span class="n">scans_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">rows</span> <span class="o">=</span> <span class="n">_read_tsv_rows</span><span class="p">(</span><span class="n">scans_file</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                <span class="n">fnames</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span> <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+                <span class="n">ind</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_find_scan_row</span><span class="p">(</span>
+                    <span class="n">fnames</span><span class="p">,</span> <span class="n">rec_fpath</span><span class="p">,</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">scans_file</span><span class="o">.</span><span class="n">parent</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">ind</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">inds</span> <span class="o">=</span> <span class="p">[</span><span class="n">ind</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">split</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">split</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># all splits</span>
+                        <span class="n">key</span> <span class="o">=</span> <span class="n">_SPLIT_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">fnames</span><span class="p">[</span><span class="n">ind</span><span class="p">]</span><span class="o">.</span><span class="n">as_posix</span><span class="p">())</span>
+                        <span class="n">inds</span> <span class="o">=</span> <span class="p">[</span>
+                            <span class="n">i</span>
+                            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">fname</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">fnames</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="n">_SPLIT_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">fname</span><span class="o">.</span><span class="n">as_posix</span><span class="p">())</span> <span class="o">==</span> <span class="n">key</span>
+                        <span class="p">]</span>
+                    <span class="n">vals</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+                    <span class="n">scan_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">_typed_row</span><span class="p">(</span><span class="n">vals</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">numeric_cols</span><span class="o">=</span><span class="p">())</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">inds</span><span class="p">]</span>
+                <span class="k">elif</span> <span class="n">rows</span><span class="p">:</span>
+                    <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">rec_fpath</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> is not listed in </span><span class="si">{</span><span class="n">scans_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+
+            <span class="n">sub</span><span class="p">,</span> <span class="n">ses</span> <span class="o">=</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">session</span>
+            <span class="n">participant_row</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">participants_file</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"participants.tsv"</span>
+            <span class="k">if</span> <span class="n">_sidecar_is_file</span><span class="p">(</span><span class="n">participants_file</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
+                <span class="n">prows</span> <span class="o">=</span> <span class="n">_read_tsv_rows</span><span class="p">(</span><span class="n">participants_file</span><span class="p">,</span> <span class="s2">"participant_id"</span><span class="p">)</span>
+                <span class="n">prow</span> <span class="o">=</span> <span class="n">prows</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sub-</span><span class="si">{</span><span class="n">sub</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">prows</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sub</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">prow</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">participant_row</span> <span class="o">=</span> <span class="n">_typed_row</span><span class="p">(</span><span class="n">prow</span><span class="p">)</span>
+
+            <span class="n">session_row</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">ses</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">sessions_file</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"sub-</span><span class="si">{</span><span class="n">sub</span><span class="si">}</span><span class="s2">"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"sub-</span><span class="si">{</span><span class="n">sub</span><span class="si">}</span><span class="s2">_sessions.tsv"</span>
+                <span class="k">if</span> <span class="n">_sidecar_is_file</span><span class="p">(</span><span class="n">sessions_file</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
+                    <span class="n">srows</span> <span class="o">=</span> <span class="n">_read_tsv_rows</span><span class="p">(</span><span class="n">sessions_file</span><span class="p">,</span> <span class="s2">"session_id"</span><span class="p">)</span>
+                    <span class="n">srow</span> <span class="o">=</span> <span class="n">srows</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ses-</span><span class="si">{</span><span class="n">ses</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">srows</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ses</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">srow</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">session_row</span> <span class="o">=</span> <span class="n">_typed_row</span><span class="p">(</span><span class="n">srow</span><span class="p">)</span>
+
+            <span class="n">data_dictionary</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">key</span><span class="p">:</span> <span class="n">rec_bp</span><span class="o">.</span><span class="n">read_sidecar</span><span class="p">(</span><span class="n">suffix</span><span class="p">,</span> <span class="n">inherit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="p">(</span>
+                    <span class="p">(</span><span class="s2">"participant"</span><span class="p">,</span> <span class="s2">"participants"</span><span class="p">),</span>
+                    <span class="p">(</span><span class="s2">"session"</span><span class="p">,</span> <span class="s2">"sessions"</span><span class="p">),</span>
+                    <span class="p">(</span><span class="s2">"scans"</span><span class="p">,</span> <span class="s2">"scans"</span><span class="p">),</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+            <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span>
+                <span class="n">sidecar</span><span class="o">=</span><span class="n">rec_bp</span><span class="o">.</span><span class="n">read_sidecar</span><span class="p">(</span><span class="n">inherit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">),</span>
+                <span class="n">participant</span><span class="o">=</span><span class="n">participant_row</span><span class="p">,</span>
+                <span class="n">session</span><span class="o">=</span><span class="n">session_row</span><span class="p">,</span>
+                <span class="n">scans</span><span class="o">=</span><span class="n">scan_rows</span><span class="p">,</span>
+                <span class="n">data_dictionary</span><span class="o">=</span><span class="n">data_dictionary</span><span class="p">,</span>
+            <span class="p">)</span></div>
+
+
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">meg_calibration_fpath</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Find the matching Elekta/Neuromag/MEGIN fine-calibration file.</span>
@@ -2847,6 +3000,30 @@
     <span class="s2">"coordsystem"</span><span class="p">:</span> <span class="s2">".json"</span><span class="p">,</span>
     <span class="s2">"electrodes"</span><span class="p">:</span> <span class="s2">".tsv"</span><span class="p">,</span>
 <span class="p">}</span>
+
+
+<span class="n">_SCAN_COMPANIONS</span> <span class="o">=</span> <span class="p">(</span>  <span class="c1"># files of one recording that scans.tsv may list instead</span>
+    <span class="p">(</span><span class="s2">".vhdr"</span><span class="p">,</span> <span class="s2">".eeg"</span><span class="p">,</span> <span class="s2">".vmrk"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">".set"</span><span class="p">,</span> <span class="s2">".fdt"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">".lay"</span><span class="p">,</span> <span class="s2">".dat"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">".pdf"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">_SPLIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"_split-\d+"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_scan_row</span><span class="p">(</span><span class="n">fnames</span><span class="p">,</span> <span class="n">rec_fpath</span><span class="p">,</span> <span class="n">datatype</span><span class="p">,</span> <span class="n">scans_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Find the row index in ``scans.tsv`` matching ``rec_fpath``."""</span>
+    <span class="n">bases</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">datatype</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">/</span> <span class="n">rec_fpath</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">scans_dir</span> <span class="ow">and</span> <span class="n">rec_fpath</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">scans_dir</span><span class="p">):</span>
+        <span class="n">bases</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">rec_fpath</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">scans_dir</span><span class="p">))</span>
+    <span class="n">exts</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">_SCAN_COMPANIONS</span> <span class="k">if</span> <span class="n">rec_fpath</span><span class="o">.</span><span class="n">suffix</span> <span class="ow">in</span> <span class="n">g</span><span class="p">),</span> <span class="p">(</span><span class="n">rec_fpath</span><span class="o">.</span><span class="n">suffix</span><span class="p">,)</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="n">bases</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">ext</span> <span class="ow">in</span> <span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">suffix</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">exts</span> <span class="k">if</span> <span class="n">e</span> <span class="o">!=</span> <span class="n">base</span><span class="o">.</span><span class="n">suffix</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">cand</span> <span class="o">:=</span> <span class="n">base</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="n">ext</span><span class="p">))</span> <span class="ow">in</span> <span class="n">fnames</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">fnames</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">cand</span><span class="p">),</span> <span class="n">cand</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bases</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
 
 <span class="n">_DIR_LISTINGS</span> <span class="o">=</span> <span class="n">contextvars</span><span class="o">.</span><span class="n">ContextVar</span><span class="p">(</span><span class="s2">"_DIR_LISTINGS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_bids.BIDSPath &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>mne_bids.BIDSPath &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=4771c022"></script>
+    <script src="../_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -155,7 +155,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -691,13 +691,16 @@ The following filename suffix’s are accepted:
 <tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.mkdir" title="mne_bids.BIDSPath.mkdir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mkdir</span></code></a>([exist_ok])</p></td>
 <td><p>Create the directory structure of the BIDS path.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_sidecar</span></code></a>([suffix, inherit, on_error])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>()</p></td>
+<td><p>Read the JSON sidecars and the data summary file rows of this path.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_sidecar</span></code></a>([suffix, inherit, on_error])</p></td>
 <td><p>Read the matching JSON sidecar file(s).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.rm" title="mne_bids.BIDSPath.rm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rm</span></code></a>(*[, safe_remove, verbose])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.rm" title="mne_bids.BIDSPath.rm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rm</span></code></a>(*[, safe_remove, verbose])</p></td>
 <td><p>Safely delete a set of files from a BIDS dataset.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.update" title="mne_bids.BIDSPath.update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update</span></code></a>(*[, check])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.update" title="mne_bids.BIDSPath.update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update</span></code></a>(*[, check])</p></td>
 <td><p>Update in-place BIDS entity key/value pairs in object.</p></td>
 </tr>
 </tbody>
@@ -1134,6 +1137,84 @@ Otherwise, do nothing (default).</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="mne_bids.BIDSPath.read_metadata">
+<span class="sig-name descname"><span class="pre">read_metadata</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_bids/path.html#BIDSPath.read_metadata"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_bids.BIDSPath.read_metadata" title="Link to this definition">#</a></dt>
+<dd><p>Read the JSON sidecars and the data summary file rows of this path.</p>
+<dl class="field-list">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>metadata</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">dict</span></code></a></span></dt><dd><p>Dictionary containing BIDS metadata with the following keys:</p>
+<ul class="simple">
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;sidecar&quot;</span></code>: dict</dt><dd><p>Sidecar metadata, as returned by
+<a class="reference internal" href="#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_sidecar(inherit=True)</span></code></a>.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;participant&quot;</span></code>: dict | None</dt><dd><p>This participant’s row from <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#participants-file">participants.tsv</a>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>
+when absent.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;session&quot;</span></code>: dict | None</dt><dd><p>This session’s row from <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#sessions-file">sessions.tsv</a>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when
+absent.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;scans&quot;</span></code>: list of dict</dt><dd><p>Row(s) from <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#scans-file">scans.tsv</a> for the resolved recording: a single
+row normally, multiple rows only for split recordings (when
+<code class="docutils literal notranslate"><span class="pre">split</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>), or <code class="docutils literal notranslate"><span class="pre">[]</span></code> when <code class="docutils literal notranslate"><span class="pre">scans.tsv</span></code> is absent
+or empty, or the recording is unlisted (which emits a warning).</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;data_dictionary&quot;</span></code>: dict</dt><dd><p>Column descriptions from the inherited <code class="docutils literal notranslate"><span class="pre">participants.json</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sessions.json</span></code>, and <code class="docutils literal notranslate"><span class="pre">scans.json</span></code> sidecars, keyed by
+<code class="docutils literal notranslate"><span class="pre">&quot;participant&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;session&quot;</span></code>, and <code class="docutils literal notranslate"><span class="pre">&quot;scans&quot;</span></code>.</p>
+</dd>
+</dl>
+</li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">n/a</span></code> values in TSV files become <code class="docutils literal notranslate"><span class="pre">None</span></code>; <code class="docutils literal notranslate"><span class="pre">acq_time</span></code> values
+become UTC datetimes (naive timestamps are interpreted in the
+local timezone) and, in participant and session rows, <code class="docutils literal notranslate"><span class="pre">age</span></code>,
+<code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">weight</span></code> become floats. Values that cannot be
+parsed (such as an <code class="docutils literal notranslate"><span class="pre">age</span></code> of <code class="docutils literal notranslate"><span class="pre">89+</span></code>) stay strings.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ValueError</span></code></a></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">root</span></code> or <code class="docutils literal notranslate"><span class="pre">subject</span></code> is not set.</p>
+</dd>
+<dt><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FileNotFoundError</span></code></a></dt><dd><p>If no recording matching this path exists.</p>
+</dd>
+<dt><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></dt><dd><p>If more than one recording matches this path.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 0.21.</span></p>
+</div>
+<p>This path must identify exactly one recording, which is found as
+<a class="reference internal" href="#mne_bids.BIDSPath.fpath" title="mne_bids.BIDSPath.fpath"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fpath</span></code></a> finds it. If none or several recordings match, specify
+more entities (such as <code class="docutils literal notranslate"><span class="pre">session</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code>, <code class="docutils literal notranslate"><span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">datatype</span></code>,
+or <code class="docutils literal notranslate"><span class="pre">extension</span></code>). To read metadata across multiple recordings,
+iterate over <a class="reference internal" href="mne_bids.find_matching_paths.html#mne_bids.find_matching_paths" title="mne_bids.find_matching_paths"><code class="xref py py-func docutils literal notranslate"><span class="pre">find_matching_paths()</span></code></a> with recording
+<code class="docutils literal notranslate"><span class="pre">suffixes</span></code> and <code class="docutils literal notranslate"><span class="pre">extensions</span></code>.</p>
+<p>The <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#participants-file">participants.tsv</a>, <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#sessions-file">sessions.tsv</a>, and <a class="reference external" href="https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/data-summary-files.html#scans-file">scans.tsv</a> files are
+optional in BIDS, so missing files or rows return <code class="docutils literal notranslate"><span class="pre">None</span></code> / <code class="docutils literal notranslate"><span class="pre">[]</span></code>
+instead of raising; a recording that exists on disk but is not listed
+in <code class="docutils literal notranslate"><span class="pre">scans.tsv</span></code> emits a warning.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="mne_bids.BIDSPath.read_sidecar">
 <span class="sig-name descname"><span class="pre">read_sidecar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">suffix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">inherit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_bids/path.html#BIDSPath.read_sidecar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_bids.BIDSPath.read_sidecar" title="Link to this definition">#</a></dt>
 <dd><p>Read the matching JSON sidecar file(s).</p>
@@ -1564,6 +1645,7 @@ or updates for ‘root’ or ‘datatype’.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.nucleus"><code class="docutils literal notranslate"><span class="pre">BIDSPath.nucleus</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.part"><code class="docutils literal notranslate"><span class="pre">BIDSPath.part</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.processing"><code class="docutils literal notranslate"><span class="pre">BIDSPath.processing</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.read_metadata"><code class="docutils literal notranslate"><span class="pre">BIDSPath.read_metadata()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.read_sidecar"><code class="docutils literal notranslate"><span class="pre">BIDSPath.read_sidecar()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.reconstruction"><code class="docutils literal notranslate"><span class="pre">BIDSPath.reconstruction</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.recording"><code class="docutils literal notranslate"><span class="pre">BIDSPath.recording</span></code></a></li>

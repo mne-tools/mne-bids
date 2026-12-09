@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_bids.read_participants &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>mne_bids.read_participants &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=4771c022"></script>
+    <script src="../_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -155,7 +155,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -591,8 +591,12 @@
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl>
 <dt><strong>participants</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">dict</span></code></a></span></dt><dd><p>The rows keyed by subject label (<code class="docutils literal notranslate"><span class="pre">participant_id</span></code> without the
-<code class="docutils literal notranslate"><span class="pre">sub-</span></code> prefix), each a dict from column name to value. Values are
-strings, and <code class="docutils literal notranslate"><span class="pre">n/a</span></code> becomes None.</p>
+<code class="docutils literal notranslate"><span class="pre">sub-</span></code> prefix), each a dict from column name to value (including
+the <code class="docutils literal notranslate"><span class="pre">participant_id</span></code> column itself). <code class="docutils literal notranslate"><span class="pre">n/a</span></code> becomes None,
+<code class="docutils literal notranslate"><span class="pre">acq_time</span></code> becomes a UTC datetime (naive timestamps are interpreted
+in the local timezone) and <code class="docutils literal notranslate"><span class="pre">age</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">weight</span></code> become
+floats. Other values, and values that cannot be parsed (such as an
+<code class="docutils literal notranslate"><span class="pre">age</span></code> of <code class="docutils literal notranslate"><span class="pre">89+</span></code>), stay strings.</p>
 </dd>
 </dl>
 </dd>

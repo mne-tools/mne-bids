@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>What’s new? &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>What’s new? &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=4771c022"></script>
+    <script src="_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -155,7 +155,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -536,6 +536,7 @@
 <ul class="simple">
 <li><p><a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a></p></li>
 <li><p><a class="reference external" href="https://larsoner.com/">Eric Larson</a></p></li>
+<li><p><a class="reference external" href="https://github.com/scott-huberty">Scott Huberty</a></p></li>
 <li><p><a class="reference external" href="https://stefanappelhoff.com/">Stefan Appelhoff</a></p></li>
 </ul>
 </section>
@@ -544,7 +545,7 @@
 <section id="enhancements">
 <h4>🚀 Enhancements<a class="headerlink" href="#enhancements" title="Link to this heading">#</a></h4>
 <ul class="simple">
-<li><p>Add <a class="reference internal" href="generated/mne_bids.read_participants.html#mne_bids.read_participants" title="mne_bids.read_participants"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.read_participants()</span></code></a> to read <code class="docutils literal notranslate"><span class="pre">participants.tsv</span></code> into rows keyed by subject label, also from the file’s bytes for files that are not on a local disk, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1706">#1706</a>)</p></li>
+<li><p>Add <a class="reference internal" href="generated/mne_bids.read_participants.html#mne_bids.read_participants" title="mne_bids.read_participants"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.read_participants()</span></code></a> to read <code class="docutils literal notranslate"><span class="pre">participants.tsv</span></code> into typed rows (keeping <code class="docutils literal notranslate"><span class="pre">participant_id</span></code>) keyed by subject label, also from the file’s bytes for files that are not on a local disk, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1706">#1706</a>, <a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1724">#1724</a>)</p></li>
 <li><p>Expose MRI defacing function to public API as <a class="reference internal" href="generated/mne_bids.deface_mri.html#mne_bids.deface_mri" title="mne_bids.deface_mri"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.deface_mri()</span></code></a> by <a class="reference external" href="https://github.com/nordme">Erica Peterson</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1544">#1544</a>)</p></li>
 <li><p>Add an <code class="docutils literal notranslate"><span class="pre">extra_fields</span></code> parameter to <a class="reference internal" href="generated/mne_bids.make_dataset_description.html#mne_bids.make_dataset_description" title="mne_bids.make_dataset_description"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_dataset_description()</span></code></a> to write additional top-level keys to <code class="docutils literal notranslate"><span class="pre">dataset_description.json</span></code>, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1674">#1674</a>)</p></li>
 <li><p>Add <a class="reference internal" href="generated/mne_bids.open_lock.html#mne_bids.open_lock" title="mne_bids.open_lock"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.open_lock()</span></code></a>, the cross-process file lock mne-bids uses for shared files such as <code class="docutils literal notranslate"><span class="pre">participants.tsv</span></code>, so downstream writers can share it, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1675">#1675</a>)</p></li>
@@ -553,6 +554,7 @@
 <li><p>Add <code class="docutils literal notranslate"><span class="pre">fnames</span></code> parameter to <a class="reference internal" href="generated/mne_bids.find_matching_paths.html#mne_bids.find_matching_paths" title="mne_bids.find_matching_paths"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.find_matching_paths()</span></code></a> to filter pre-collected file paths without walking the filesystem, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1698">#1698</a>)</p></li>
 <li><p><a class="reference internal" href="generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.find_matching_sidecar" title="mne_bids.BIDSPath.find_matching_sidecar"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BIDSPath.find_matching_sidecar()</span></code></a> returns the closest sidecar by default. With <code class="docutils literal notranslate"><span class="pre">inherit=True</span></code> it returns all applicable paths from the dataset root down to the recording. The new <code class="docutils literal notranslate"><span class="pre">candidates</span></code> parameter accepts pre-collected paths or URLs to search without accessing the filesystem, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1708">#1708</a>, <a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1716">#1716</a>)</p></li>
 <li><p>Add <a class="reference internal" href="generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BIDSPath.read_sidecar()</span></code></a> to read the closest JSON sidecar or, with <code class="docutils literal notranslate"><span class="pre">inherit=True</span></code>, merge the applicable sidecars into one dictionary, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1716">#1716</a>)</p></li>
+<li><p>Add <a class="reference internal" href="generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BIDSPath.read_metadata()</span></code></a> to combine the merged JSON sidecars with the recording’s rows of the data summary files (<code class="docutils literal notranslate"><span class="pre">participants.tsv</span></code>, <code class="docutils literal notranslate"><span class="pre">sessions.tsv</span></code> and <code class="docutils literal notranslate"><span class="pre">scans.tsv</span></code>, all columns) and their data dictionaries, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> and <a class="reference external" href="https://github.com/scott-huberty">Scott Huberty</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1724">#1724</a>)</p></li>
 <li><p><a class="reference internal" href="generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">mne_bids.BIDSPath</span></code></a> and <a class="reference internal" href="generated/mne_bids.get_entities_from_fname.html#mne_bids.get_entities_from_fname" title="mne_bids.get_entities_from_fname"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.get_entities_from_fname()</span></code></a> now know every entity, datatype and raw-data suffix of the BIDS schema (for example <code class="docutils literal notranslate"><span class="pre">echo</span></code>, <code class="docutils literal notranslate"><span class="pre">reconstruction</span></code>, <code class="docutils literal notranslate"><span class="pre">tracer</span></code>, and the <code class="docutils literal notranslate"><span class="pre">func</span></code>, <code class="docutils literal notranslate"><span class="pre">dwi</span></code>, <code class="docutils literal notranslate"><span class="pre">fmap</span></code>, <code class="docutils literal notranslate"><span class="pre">perf</span></code>, <code class="docutils literal notranslate"><span class="pre">pet</span></code>, <code class="docutils literal notranslate"><span class="pre">mrs</span></code> and <code class="docutils literal notranslate"><span class="pre">micr</span></code> datatypes), so the names of such MRI, PET, MRS and microscopy files can be parsed, and built when their extension is one MNE-BIDS accepts (such as <code class="docutils literal notranslate"><span class="pre">.nii.gz</span></code> and <code class="docutils literal notranslate"><span class="pre">.json</span></code>); with <code class="docutils literal notranslate"><span class="pre">check=True</span></code>, extensions such as <code class="docutils literal notranslate"><span class="pre">.bval</span></code>, <code class="docutils literal notranslate"><span class="pre">.bvec</span></code>, <code class="docutils literal notranslate"><span class="pre">.ome.tif</span></code> and <code class="docutils literal notranslate"><span class="pre">.ome.zarr</span></code> are still rejected, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1715">#1715</a>)</p></li>
 </ul>
 </section>
