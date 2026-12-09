@@ -7,15 +7,18 @@ import codecs
 import gzip
 import io
 import json
+import math
 import re
 from collections import OrderedDict
 from copy import deepcopy
+from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 from mne.utils import _validate_type, logger
 
-from mne_bids._fileio import _open_lock
+from mne_bids._fileio import _has_text, _open_lock
 
 # Match digit,digit not adjacent to other word chars; rewrites
 # European-locale decimal commas (e.g. "0,5") to "0.5" without touching
@@ -34,13 +37,8 @@ def _normalize_tsv_cell(value):
 
 
 def _detect_file_encoding(fname, chunk_size=65536, *, content=None):
-    """Detect the text encoding of a file from its first chunk.
-
-    Checks for a BOM and otherwise tests UTF-8 validity on a single chunk
-    (default 64 KiB), falling back to ``latin-1``. Avoids reading the full
-    file: enough to catch non-UTF-8 bytes in typical BIDS TSV files (e.g.
-    ``µV`` in ``channels.tsv``). ``content`` (bytes) is used instead of the file.
-    """
+    # Only the first chunk is checked (chunk_size=None checks the whole file);
+    # ``content`` (bytes) is used instead of reading the file.
     fname = Path(fname)
     opener = gzip.open if fname.suffix == ".gz" else open
     with opener(fname, "rb") if content is None else io.BytesIO(content) as f:
@@ -51,10 +49,16 @@ def _detect_file_encoding(fname, chunk_size=65536, *, content=None):
         return "utf-16"
     decoder = codecs.getincrementaldecoder("utf-8")()
     try:
-        decoder.decode(chunk, final=False)
+        decoder.decode(chunk, final=chunk_size is None)
         return "utf-8"
     except UnicodeDecodeError:
-        return "latin-1"
+        # cp1252 is the usual Windows encoding (e.g. ``µV``); latin-1 decodes
+        # any byte, so it is the last resort
+        try:
+            chunk.decode("cp1252")
+            return "cp1252"
+        except UnicodeDecodeError:
+            return "latin-1"
 
 
 def _combine_rows(data1, data2, drop_column=None):
@@ -196,13 +200,22 @@ def _from_tsv(fname, dtypes=None, *, content=None):
     fname = Path(fname)
     compressed = fname.suffix == ".gz"
 
-    encoding = _detect_file_encoding(fname, content=content)
+    def _load(encoding):
+        source = fname if content is None else io.StringIO(content.decode(encoding))
+        return np.loadtxt(
+            source, dtype=str, delimiter="\t", ndmin=2, comments=None, encoding=encoding
+        )
+
+    # parse as UTF-8 (utf-8-sig also strips a BOM) and only detect the encoding
+    # of the whole file when that fails, so valid files are read once (gh-1593)
+    encoding = "utf-8"
+    try:
+        data = _load("utf-8-sig")
+    except UnicodeDecodeError:
+        encoding = _detect_file_encoding(fname, chunk_size=None, content=content)
+        data = _load(encoding)
     if not encoding.startswith("utf-8"):
         logger.info(f"Reading non-UTF-8 TSV as {encoding}: '{fname}'")
-    source = fname if content is None else io.StringIO(content.decode(encoding))
-    data = np.loadtxt(
-        source, dtype=str, delimiter="\t", ndmin=2, comments=None, encoding=encoding
-    )
     # Handle empty files - data may be empty or only have a header
     if data.size == 0:
         warn(f"TSV file is empty: '{fname}'")
@@ -262,7 +275,8 @@ def _get_column_names_from_json(fname, dtypes=None):
             f"  {sidecar_json}"
         )
 
-    sidecar = json.loads(sidecar_json.read_text(encoding="utf-8"))
+    with _open_lock(sidecar_json, encoding="utf-8") as fid:
+        sidecar = json.load(fid)
     column_names = sidecar["Columns"]
     _validate_type(column_names, list)
     return column_names, sidecar_json
@@ -287,9 +301,11 @@ def _to_tsv(data, fname, *, compress=False, lock=True):
     if compress:
         with _open_lock(fname, "wb") as f:
             f.write(gzip.compress(output.encode("utf-8")))
-    else:
+    elif not _has_text(fname, output):
         with _open_lock(fname, "w", encoding="utf-8", lock=lock) as f:
             f.write(output)
+    else:
+        logger.debug(f"{fname} contents are unchanged. Skipping write.")
 
 
 def _tsv_to_str(data, rows=5, *, include_header=True):
@@ -332,3 +348,61 @@ def _nansafe_to_str(value):
     if isinstance(value, float | np.floating) and np.isnan(value):
         return "n/a"
     return str(value)
+
+
+def _parse_acq_time(value):
+    from .utils import _convert_dt_to_utc  # avoid circular import
+
+    dt = datetime.fromisoformat(value.strip())
+    return dt.astimezone(UTC) if dt.tzinfo else _convert_dt_to_utc(dt)
+
+
+_NUMERIC_COLS = ("age", "height", "weight")
+
+
+def _typed(col, value, *, numeric_cols=_NUMERIC_COLS):
+    """Convert ``n/a`` to None and typed columns; keep what cannot be parsed."""
+    if value == "n/a":
+        return None
+    try:
+        if col == "acq_time":
+            return _parse_acq_time(value)
+        if col in numeric_cols and math.isfinite(v := float(value)):
+            return v
+    except (ValueError, OverflowError):
+        pass
+    return value  # e.g., an age of "89+" stays a string
+
+
+def _typed_row(row, *, numeric_cols=_NUMERIC_COLS):
+    return {k: _typed(k, v, numeric_cols=numeric_cols) for k, v in row.items()}
+
+
+def _parse_tsv_rows(fname, content, key_col):
+    from .utils import warn  # avoid circular import
+
+    table = _from_tsv(fname, content=content)
+    if key_col not in table:
+        raise ValueError(f"{fname} has no {key_col} column.")
+    rows, warned = {}, set()
+    for values in zip(*table.values(), strict=True):
+        row = dict(zip(table, values, strict=True))
+        key = row[key_col]
+        if key in rows:
+            if key not in warned:
+                warned.add(key)
+                warn(f"Duplicate {key_col} {key!r} in {fname}; keeping the first row.")
+        else:
+            rows[key] = row
+    return rows
+
+
+# Keep maxsize small: the key holds file bytes, so rewritten large tables stay bounded
+_tsv_rows_cached = lru_cache(maxsize=3)(_parse_tsv_rows)
+
+
+def _read_tsv_rows(fname, key_col, *, content=None, cache=True):
+    if content is None:
+        content = Path(fname).read_bytes()
+    parse = _tsv_rows_cached if cache else _parse_tsv_rows
+    return parse(str(fname), content, key_col)

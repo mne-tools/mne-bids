@@ -64,7 +64,7 @@ from mne_bids.utils import (
     _write_json,
     get_anonymization_daysback,
 )
-from mne_bids.write import _get_fid_coords, deface_mri
+from mne_bids.write import _channels_tsv, _get_fid_coords, deface_mri
 
 base_path = Path(mne.__file__).parent / "io"
 subject_id = "01"
@@ -265,6 +265,22 @@ def _test_anonymize(root, raw, bids_path, events_fname=None, event_id=None):
     return root
 
 
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [("Handedness of the participant", "R"), ("Button box hand", "n/a"), (None, "n/a")],
+)
+def test_append_participant_with_hand_column(tmp_path, description, expected):
+    """Keep legacy handedness and custom hand columns when adding a subject."""
+    tsv = tmp_path / "participants.tsv"
+    _to_tsv({"participant_id": ["sub-01"], "hand": ["R"]}, tsv)
+    if description is not None:
+        _write_json(tsv.with_suffix(".json"), {"hand": {"Description": description}})
+    _write_parallel_subject(tmp_path, subject="02", run="01")
+    data = _from_tsv(tsv)
+    assert data["handedness"] == [expected, "L"]
+    assert data["hand"] == ["R", "n/a"]
+
+
 @testing.requires_testing_data
 def test_write_participants(_bids_validate, tmp_path):
     """Test participants.tsv/.json file writing.
@@ -302,7 +318,7 @@ def test_write_participants(_bids_validate, tmp_path):
     bids_path.update(subject="02")
     write_raw_bids(raw, bids_path, verbose=False)
     data = _from_tsv(participants_tsv)
-    data.pop("hand")
+    data.pop("handedness")
     _to_tsv(data, participants_tsv)
 
     # write in now another subject
@@ -313,9 +329,9 @@ def test_write_participants(_bids_validate, tmp_path):
 
     # hand should have been written properly with now 'n/a' for sub-01 and
     # sub-02, but 'L' for sub-D03
-    assert data["hand"][data["participant_id"].index("sub-01")] == "n/a"
-    assert data["hand"][data["participant_id"].index("sub-02")] == "n/a"
-    assert data["hand"][data["participant_id"].index("sub-D03")] == "L"
+    assert data["handedness"][data["participant_id"].index("sub-01")] == "n/a"
+    assert data["handedness"][data["participant_id"].index("sub-02")] == "n/a"
+    assert data["handedness"][data["participant_id"].index("sub-D03")] == "L"
 
     # check to make sure participant data is overwritten, but keeps the fields
     # if there are extra fields that were user defined
@@ -367,7 +383,7 @@ def test_write_participants(_bids_validate, tmp_path):
     write_raw_bids(raw=raw, bids_path=bids_path_er, verbose=False)
     participants_tsv = _from_tsv(participants_tsv)
     idx = participants_tsv["participant_id"].index("sub-emptyroom")
-    assert participants_tsv["hand"][idx] == "n/a"
+    assert participants_tsv["handedness"][idx] == "n/a"
     assert participants_tsv["sex"][idx] == "n/a"
     assert participants_tsv["age"][idx] == "n/a"
 
@@ -1878,6 +1894,26 @@ def test_snirf(_bids_validate, tmp_path):
         RuntimeError, match="'head' coordinate frame must contain nasion"
     ):
         write_raw_bids(raw, bids_path, overwrite=True)
+
+
+def test_channels_tsv_nirs_types(tmp_path):
+    """Optical density and hemoglobin channels get their BIDS types."""
+    ch_names = ["S1_D1 760", "S1_D1 850", "S1_D1 hbo", "S1_D1 hbr"]
+    ch_types = ["fnirs_od", "fnirs_od", "hbo", "hbr"]
+    info = mne.create_info(ch_names, sfreq=10, ch_types=ch_types)
+    raw_fname = tmp_path / "nirs_raw.fif"
+    mne.io.RawArray(np.ones((4, 10)), info).save(raw_fname)
+    raw = mne.io.read_raw_fif(raw_fname)
+    channels_fname = tmp_path / "channels.tsv"
+    _channels_tsv(raw, channels_fname, convert_fmt=None)
+    channels = _from_tsv(channels_fname)
+    assert channels["type"] == [
+        "NIRSCWOPTICALDENSITY",
+        "NIRSCWOPTICALDENSITY",
+        "NIRSCWHBO",
+        "NIRSCWHBR",
+    ]
+    assert "Other type of channel" not in channels["description"]
 
 
 def test_bdf(_bids_validate, tmp_path):

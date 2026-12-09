@@ -3,6 +3,7 @@
 # Authors: The MNE-BIDS developers
 # SPDX-License-Identifier: BSD-3-Clause
 
+import codecs
 import contextlib
 import json
 import logging
@@ -11,6 +12,7 @@ import os
 import os.path as op
 import re
 import shutil as sh
+import warnings
 from collections import OrderedDict
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -28,7 +30,13 @@ from numpy.testing import assert_almost_equal
 
 import mne_bids.utils
 import mne_bids.write
-from mne_bids import BIDSPath, read_epochs_bids
+from mne_bids import (
+    BIDSPath,
+    find_matching_paths,
+    get_bids_path_from_fname,
+    read_epochs_bids,
+    read_participants,
+)
 from mne_bids.config import (
     BIDS_SHARED_COORDINATE_FRAMES,
     BIDS_TO_MNE_FRAMES,
@@ -41,6 +49,7 @@ from mne_bids.read import (
     _handle_channels_reading,
     _handle_events_reading,
     _handle_scans_reading,
+    _make_annotation_kwargs,
     _read_hed_version,
     _read_raw,
     events_file_to_annotation_kwargs,
@@ -217,7 +226,7 @@ def test_read_correct_inputs():
     """Test that inputs of read functions are correct."""
     bids_path = "sub-01_ses-01_meg.fif"
     with pytest.raises(RuntimeError, match='"bids_path" must be a BIDSPath object'):
-        read_raw_bids(bids_path)
+        read_raw_bids(None)
 
     with pytest.raises(RuntimeError, match='"bids_path" must be a BIDSPath object'):
         get_head_mri_trans(bids_path)
@@ -256,6 +265,8 @@ def test_read_raw_bids_task_none_warns(tmp_path):
     write_raw_bids(
         raw, bids_path_valid, allow_preload=True, format="FIF", verbose=False
     )
+    for path in (bids_path_valid.fpath, str(bids_path_valid.fpath)):
+        assert read_raw_bids(path, verbose=False).ch_names == raw.ch_names
 
     meg_dir = tmp_path / "sub-01" / "meg"
     for fpath in meg_dir.iterdir():
@@ -373,7 +384,7 @@ def test_read_participants_data(tmp_path):
     # if modifying participants tsv, then read_raw_bids reflects that
     participants_tsv_fpath = tmp_path / "participants.tsv"
     participants_tsv = _from_tsv(participants_tsv_fpath)
-    participants_tsv["hand"][0] = "n/a"
+    participants_tsv["handedness"][0] = "n/a"
     participants_tsv["outcome"] = ["good"]  # e.g. clinical tutorial from MNE-Python
     _to_tsv(participants_tsv, participants_tsv_fpath)
     with pytest.warns(RuntimeWarning, match="Unable to map"):
@@ -386,7 +397,7 @@ def test_read_participants_data(tmp_path):
 
     # make sure things are read even if the entries don't make sense
     participants_tsv = _from_tsv(participants_tsv_fpath)
-    participants_tsv["hand"][0] = "righty"
+    participants_tsv["handedness"][0] = "righty"
     participants_tsv["sex"][0] = "malesy"
     # 'n/a' values should get omitted
     participants_tsv["weight"] = ["n/a"]
@@ -434,6 +445,43 @@ def test_read_participants_data(tmp_path):
     os.utime(participants_tsv_fpath, ns=(stat.st_atime_ns, stat.st_mtime_ns))
     assert participants_tsv_fpath.stat().st_size == stat.st_size
     assert read_raw_bids(bids_path=bids_path).info["subject_info"]["sex"] == 1
+    for age in ("24", "nan", "inf", "2018"):
+        participants_tsv["age"][0] = age
+        _to_tsv(participants_tsv, participants_tsv_fpath)
+        info = read_raw_bids(bids_path=bids_path).info["subject_info"]
+        assert info["sex"] == 1 and ("birthday" in info) == (age == "24")
+    # the age "Units" in participants.json scale the age (default: years)
+    participants_tsv["age"][0] = "24"
+    _to_tsv(participants_tsv, participants_tsv_fpath)
+    participants_json = participants_tsv_fpath.with_suffix(".json")
+    sidecar = json.loads(participants_json.read_text(encoding="utf-8"))
+    for units, days in (("years", 8766), ("Month", 731), ("week", 168)):
+        sidecar["age"]["Units"] = units
+        _write_json(participants_json, sidecar, overwrite=True)
+        info = read_raw_bids(bids_path=bids_path).info
+        assert (
+            info["meas_date"].date() - info["subject_info"]["birthday"]
+        ).days == days
+    sidecar["age"]["Units"] = "foo"
+    _write_json(participants_json, sidecar, overwrite=True)
+    with pytest.warns(RuntimeWarning, match="Unknown age Units 'foo'"):
+        assert "birthday" not in read_raw_bids(bids_path=bids_path).info["subject_info"]
+    # years without Units or participants.json, and when it cannot be parsed
+    del sidecar["age"]["Units"]
+    _write_json(participants_json, sidecar, overwrite=True)
+    for content in (codecs.BOM_UTF8 + participants_json.read_bytes(), b"{", None):
+        if content is None:
+            participants_json.unlink()
+        else:
+            participants_json.write_bytes(content)
+        if content == b"{":
+            with pytest.warns(RuntimeWarning, match="Could not read"):
+                info = read_raw_bids(bids_path=bids_path).info
+        else:
+            info = read_raw_bids(bids_path=bids_path).info
+        assert (
+            info["meas_date"].date() - info["subject_info"]["birthday"]
+        ).days == 8766
 
 
 @pytest.mark.parametrize(
@@ -446,10 +494,11 @@ def test_read_participants_data(tmp_path):
         ("l", 2, "m", 1),
     ],
 )
+@pytest.mark.parametrize("column", ["handedness", "hand", "both", "n/a"])
 @pytest.mark.filterwarnings(warning_str["channel_unit_changed"])
 @testing.requires_testing_data
 def test_read_participants_handedness_and_sex_mapping(
-    hand_bids, hand_mne, sex_bids, sex_mne, tmp_path
+    hand_bids, hand_mne, sex_bids, sex_mne, column, tmp_path
 ):
     """Test we're correctly mapping handedness and sex between BIDS and MNE."""
     bids_path = _bids_path.copy().update(root=tmp_path, datatype="meg")
@@ -461,11 +510,22 @@ def test_read_participants_handedness_and_sex_mapping(
     write_raw_bids(raw, bids_path, overwrite=True, verbose=False)
 
     participants_tsv = _from_tsv(participants_tsv_fpath)
-    participants_tsv["hand"][0] = hand_bids
+    participants_tsv["handedness"][0] = hand_bids
+    if column == "hand":  # written by MNE-BIDS < 0.21
+        participants_tsv["hand"] = participants_tsv.pop("handedness")
+    elif column in ("both", "n/a"):
+        participants_tsv["hand"] = ["A"]
+        if column == "n/a":
+            participants_tsv["handedness"][0] = "n/a"
+            hand_mne = 0
     participants_tsv["sex"][0] = sex_bids
     _to_tsv(participants_tsv, participants_tsv_fpath)
 
-    raw = read_raw_bids(bids_path=bids_path)
+    if column in ("both", "n/a"):  # hand is then a custom column
+        with pytest.warns(RuntimeWarning, match="Unable to map.*\nhand: A"):
+            raw = read_raw_bids(bids_path=bids_path)
+    else:
+        raw = read_raw_bids(bids_path=bids_path)
     assert raw.info["subject_info"]["hand"] is hand_mne
     assert raw.info["subject_info"]["sex"] is sex_mne
 
@@ -1848,6 +1908,11 @@ def test_write_read_fif_split_file(tmp_path, monkeypatch):
     # reset scans.tsv file for downstream tests
     scan_data["acq_time"][0] = scan_data["acq_time"][1]
     _to_tsv(scan_data, scans_tsv)
+    bids_path.fpath.unlink()
+    with pytest.warns(RuntimeWarning, match="Split raw file detected"):
+        assert len(read_raw_bids(bids_path.update(split="01"))) < len(raw)
+    with pytest.raises(ValueError, match="Split raw file"):
+        read_raw_bids(bids_path, extra_params={"on_split_missing": "raise"})
 
 
 @pytest.mark.filterwarnings(warning_str["channel_unit_changed"])
@@ -2102,6 +2167,81 @@ def test_channel_mismatch_invalid_option(tmp_path):
     raw, _, _, channels_fname, _, _ = _setup_nirs_channel_mismatch(tmp_path)
     with pytest.raises(ValueError, match="on_ch_mismatch must be one of"):
         _handle_channels_reading(channels_fname, raw.copy(), on_ch_mismatch="invalid")
+
+
+@pytest.mark.parametrize(
+    "ch_names, bids_type, mne_type",
+    [
+        (["S1_D1 760", "S1_D1 850"], "NIRSCWOPTICALDENSITY", "fnirs_od"),
+        (["S1_D1 hbo", "S2_D1 hbo"], "NIRSCWHBO", "hbo"),
+        (["S1_D1 hbr", "S2_D1 hbr"], "NIRSCWHBR", "hbr"),
+    ],
+    ids=["od", "hbo", "hbr"],
+)
+@pytest.mark.parametrize("raw_type", ["same", "misc"])
+def test_nirs_channel_types_from_tsv(tmp_path, ch_names, bids_type, mne_type, raw_type):
+    """Read the fNIRS types of channels.tsv as MNE fNIRS types, not ``misc``."""
+    # "same": the reader typed the channels already (SNIRF processed data);
+    # "misc": a reader that did not.
+    info = mne.create_info(
+        ch_names, sfreq=10, ch_types=mne_type if raw_type == "same" else "misc"
+    )
+    raw = mne.io.RawArray(np.ones((len(ch_names), 10)), info)
+    channels_fname = tmp_path / "channels.tsv"
+    _to_tsv(
+        OrderedDict([("name", ch_names), ("type", [bids_type] * len(ch_names))]),
+        channels_fname,
+    )
+    raw = _handle_channels_reading(channels_fname, raw)
+    assert raw.get_channel_types() == [mne_type] * len(ch_names)
+
+
+@testing.requires_testing_data
+@pytest.mark.parametrize("wavelength_fmt", ["{:.0f}", "{:.1f}"], ids=["760", "760.0"])
+def test_nirs_channel_names_from_columns(tmp_path, wavelength_fmt):
+    """Match NIRS channels on source, detector and wavelength, not on names."""
+    raw_fname = op.join(
+        data_path, "SNIRF", "MNE-NIRS", "20220217", "20220217_nirx_15_3_recording.snirf"
+    )
+    raw = mne.io.read_raw_snirf(raw_fname)
+    bids_path = _bids_path.copy().update(root=tmp_path, datatype="nirs")
+    write_raw_bids(raw, bids_path)
+
+    # Name channels like OpenNeuro ds004830 does: S1-D1-760.0
+    channels_fname = bids_path.copy().update(suffix="channels", extension=".tsv")
+    channels = _from_tsv(channels_fname)
+    channels["wavelength_nominal"] = [
+        wavelength_fmt.format(float(w)) for w in channels["wavelength_nominal"]
+    ]
+    channels["name"] = [
+        f"{source}-{detector}-{wavelength}"
+        for source, detector, wavelength in zip(
+            channels["source"], channels["detector"], channels["wavelength_nominal"]
+        )
+    ]
+    _to_tsv(channels, channels_fname)
+
+    raw_bids = read_raw_bids(bids_path)
+    assert raw_bids.ch_names == raw.ch_names
+
+    # Columns that do not give the raw names leave the mismatch handling as it was
+    sources, detectors, wavelengths = (
+        channels[column] for column in ("source", "detector", "wavelength_nominal")
+    )
+    _to_tsv(
+        {**channels, "wavelength_nominal": ["n/a", *wavelengths[1:]]}, channels_fname
+    )
+    with pytest.raises(RuntimeError, match="Channel mismatch"):
+        read_raw_bids(bids_path, on_ch_mismatch="raise")
+
+    # Labels other than MNE's S1/D1 keep the channels.tsv names
+    tx_rx = {
+        "source": [source.replace("S", "Tx") for source in sources],
+        "detector": [detector.replace("D", "Rx") for detector in detectors],
+    }
+    _to_tsv({**channels, **tx_rx}, channels_fname)
+    raw_bids = read_raw_bids(bids_path, on_ch_mismatch="rename")
+    assert raw_bids.ch_names == channels["name"]
 
 
 def test_channel_mismatch_warn(tmp_path):
@@ -2543,14 +2683,21 @@ def test_read_hed_version_returns_none(tmp_path, bids_root):
 
 @testing.requires_testing_data
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
-def test_read_epochs_bids_eeglab(tmp_path):
-    """read_epochs_bids loads EEGLAB epoched data; read_raw_bids refuses it."""
+@pytest.mark.parametrize(("ext", "datatype"), [(".set", "eeg"), (".fif", "meg")])
+def test_read_epochs_bids_eeglab(tmp_path, ext, datatype):
+    """read_epochs_bids loads EEGLAB/FIF epoched data; read_raw_bids refuses it."""
     src = data_path / "EEGLAB" / "test_epochs.set"
-    bp = BIDSPath(subject="01", task="t", datatype="eeg", root=tmp_path)
+    bp = BIDSPath(subject="01", task="t", datatype=datatype, root=tmp_path)
     bp.directory.mkdir(parents=True)
-    sh.copy(src, bp.update(suffix="eeg", extension=".set").fpath)
-    sh.copy(src.with_suffix(".fdt"), bp.fpath.with_suffix(".fdt"))
+    bp.update(suffix=datatype, extension=ext)
     expected = mne.io.read_epochs_eeglab(src, verbose=False)
+    if ext == ".set":
+        sh.copy(src, bp.fpath)
+        sh.copy(src.with_suffix(".fdt"), bp.fpath.with_suffix(".fdt"))
+    else:  # BIDS does not name epoched FIF files as older MNE versions expect
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=".*naming conventions")
+            expected.save(bp.fpath, verbose=False)
     bp.copy().update(extension=".json").fpath.write_text(
         '{"TaskName": "t", "PowerLineFrequency": 60, "RecordingType": "epoched"}'
     )
@@ -2613,3 +2760,299 @@ def test_read_epochs_bids_continuous(tmp_path, ext, fmt, writer_pkg):
     assert epochs.get_data().shape == (n_ep, 2, n_per)
     assert set(epochs.event_id) == {"A", "B"}
     assert len(epochs["A"]) == 2 and len(epochs["B"]) == 1  # last 'B' was dropped
+
+
+def test_read_participants(tmp_path):
+    """Read participants.tsv into rows keyed by subject label."""
+    fname = tmp_path / "participants.tsv"
+    fname.write_text("participant_id\tage\tsex\nsub-01\t24\tF\nsub-02\tn/a\tM\n")
+    expected = {
+        "01": {"participant_id": "sub-01", "age": 24.0, "sex": "F"},
+        "02": {"participant_id": "sub-02", "age": None, "sex": "M"},
+    }
+    assert read_participants(fname) == expected
+    assert (
+        read_participants("hf://repo/participants.tsv", content=fname.read_bytes())
+        == expected
+    )
+
+    fname.write_text(
+        "participant_id\tage\tweight\n01\t99\t70\nsub-01\t24\tinf\nsub-01\t88\t70\nsub-01\t77\t70\nn/a\t89+\t60\n"
+    )
+    with warnings.catch_warnings(record=True) as rec:
+        warnings.simplefilter("always")
+        rows = read_participants(fname)
+    assert len(rec) == 2  # once for duplicate 'sub-01', once for '01' vs 'sub-01'
+    assert rows["01"] == {"participant_id": "sub-01", "age": 24.0, "weight": "inf"}
+    assert rows["n/a"] == {"participant_id": None, "age": "89+", "weight": 60.0}
+
+    fname.write_text("age\tsex\n24\tF\n")
+    with pytest.raises(ValueError, match="participant_id"):
+        read_participants(fname)
+
+
+@pytest.mark.parametrize("suffix", ["eeg", "events"])
+def test_read_raw_bids_non_object_events_json(tmp_path, suffix):
+    """An events.json sidecar that is not an object is skipped with a warning."""
+    bids_root = tmp_path / "tiny_bids"
+    sh.copytree(tiny_bids_root, bids_root)
+    events_json = (
+        bids_root
+        / "sub-01"
+        / "ses-eeg"
+        / "eeg"
+        / f"sub-01_ses-eeg_task-rest_{suffix}.json"
+    )
+    events_json.write_text("[]")
+    bids_path = BIDSPath(
+        subject="01", session="eeg", task="rest", datatype="eeg", root=bids_root
+    )
+    with pytest.warns(RuntimeWarning, match="not a JSON object"):
+        raw = read_raw_bids(bids_path)
+    assert len(raw.annotations) > 0
+
+
+def test_read_sidecar(tmp_path):
+    """BIDSPath.read_sidecar and read_raw_bids merge inherited sidecars."""
+    bids_root = tmp_path / "tiny_bids[1]"
+    sh.copytree(tiny_bids_root, bids_root)
+    # Move the line frequency and EEG reference from the session to the dataset root.
+    _write_json(
+        bids_root / "task-rest_eeg.json",
+        {"PowerLineFrequency": 60, "EEGReference": "Cz"},
+    )
+    eeg_json = (
+        bids_root / "sub-01" / "ses-eeg" / "eeg" / "sub-01_ses-eeg_task-rest_eeg.json"
+    )
+    sidecar = json.loads(eeg_json.read_text(encoding="utf-8"))
+    del sidecar["PowerLineFrequency"], sidecar["EEGReference"]
+    _write_json(eeg_json, sidecar, overwrite=True)
+    # Move the trial_type column's HED definitions to the dataset root as well.
+    events_json = eeg_json.with_name("sub-01_ses-eeg_task-rest_events.json")
+    events = json.loads(events_json.read_text(encoding="utf-8"))
+    _write_json(
+        bids_root / "task-rest_events.json", {"trial_type": events.pop("trial_type")}
+    )
+    _write_json(events_json, events, overwrite=True)
+
+    bp = BIDSPath(
+        subject="01", session="eeg", task="rest", datatype="eeg", root=bids_root
+    )
+    hed = [e.get("HED") for e in read_raw_bids(bp).annotations.extras]
+    assert hed == ["Experiment-structure", "Sensory-event, Visual-presentation"]
+    meta = bp.read_sidecar(inherit=True)
+    assert meta["PowerLineFrequency"] == 60 and meta["EEGReference"] == "Cz"
+    assert "EEGReference" not in bp.read_sidecar()  # the closest file only
+    assert bp.read_sidecar("nosuchsuffix", on_error="ignore") == {}
+    with pytest.raises(RuntimeError, match="nosuchsuffix"):
+        bp.read_sidecar("nosuchsuffix")
+    assert read_raw_bids(bp).info["line_freq"] == 60
+
+    sidecar["PowerLineFrequency"] = 50
+    _write_json(eeg_json, sidecar, overwrite=True)
+    assert bp.read_sidecar(inherit=True)["PowerLineFrequency"] == 50
+    assert read_raw_bids(bp).info["line_freq"] == 50
+
+
+_TINY_VHDR = Path("sub-01", "ses-eeg", "eeg", "sub-01_ses-eeg_task-rest_eeg.vhdr")
+
+
+def _tiny_bids_for_metadata(tmp_path):
+    """Copy tiny_bids, adding a custom participants column and a scans.json."""
+    root = tmp_path / "tiny_bids"
+    sh.copytree(tiny_bids_root, root)
+    participants = root / "participants.tsv"
+    header, row = participants.read_text(encoding="utf-8-sig").splitlines()
+    participants.write_text(f"{header}\tgroup\n{row}\tcontrol\n", encoding="utf-8")
+    _write_json(root / "scans.json", {"acq_time": {"Units": "s"}})
+    return root
+
+
+def test_read_metadata(tmp_path):
+    """BIDSPath.read_metadata returns the sidecar, TSV rows and data dictionaries."""
+    root = _tiny_bids_for_metadata(tmp_path)
+    bp = get_bids_path_from_fname(root / _TINY_VHDR)
+    meta = bp.read_metadata()
+    assert meta["sidecar"] == bp.read_sidecar(inherit=True)
+    assert meta["sidecar"]["PowerLineFrequency"] == 60
+    assert meta["participant"] == dict(
+        participant_id="sub-01",
+        age=29.0,
+        sex="F",
+        hand="A",
+        weight=None,
+        height=None,
+        group="control",
+    )
+    assert meta["participant"] == read_participants(root / "participants.tsv")["01"]
+    acq_time = datetime(2000, 1, 1, 12, tzinfo=UTC)
+    assert meta["session"] == dict(
+        session_id="ses-eeg", acq_time=acq_time, pathology="Parkinson's disease"
+    )
+    assert meta["scans"] == [dict(filename=f"eeg/{_TINY_VHDR.name}", acq_time=acq_time)]
+    assert meta["data_dictionary"]["participant"]["age"]["Units"] == "years"
+    assert "pathology" in meta["data_dictionary"]["session"]
+    assert meta["data_dictionary"]["scans"] == {"acq_time": {"Units": "s"}}
+
+    # Underspecified paths that .fpath resolves to the same recording
+    kw = dict(subject="01", session="eeg", root=root)
+    for extra in (
+        dict(task="rest", datatype="eeg"),
+        dict(task="rest", extension=".vhdr"),
+        dict(task="rest", suffix="eeg", extension=".vhdr"),  # datatype from suffix
+        dict(datatype="eeg"),
+    ):
+        assert BIDSPath(**kw, **extra).read_metadata() == meta
+    # ... and several recordings are read by looping over the matching paths
+    paths = find_matching_paths(root, suffixes="eeg", extensions=".vhdr")
+    assert [path.read_metadata() for path in paths] == [meta]
+
+    with pytest.raises(ValueError, match="root"):
+        BIDSPath(subject="01").read_metadata()
+    with pytest.raises(ValueError, match="subject"):
+        BIDSPath(root=root).read_metadata()
+    with pytest.raises(FileNotFoundError, match="specify more entities"):
+        bp.copy().update(task="nope").read_metadata()
+    (root / _TINY_VHDR).with_name("sub-01_ses-eeg_task-other_eeg.edf").write_text("")
+    with pytest.raises(RuntimeError, match="more than one matching"):
+        BIDSPath(**kw, datatype="eeg").read_metadata()
+
+
+@pytest.mark.parametrize("listed", [".vhdr", ".eeg"])
+@pytest.mark.parametrize("asked", [".vhdr", ".eeg"])
+def test_read_metadata_brainvision(tmp_path, listed, asked):
+    """The scans row is found via either BrainVision file, whichever is listed."""
+    root = _tiny_bids_for_metadata(tmp_path)
+    scans = root / "sub-01" / "ses-eeg" / "sub-01_ses-eeg_scans.tsv"
+    content = scans.read_text(encoding="utf-8-sig").replace(".vhdr", listed)
+    scans.write_text(content, encoding="utf-8")
+    bp = get_bids_path_from_fname((root / _TINY_VHDR).with_suffix(asked))
+    (row,) = bp.read_metadata()["scans"]
+    assert row["filename"] == f"eeg/{_TINY_VHDR.with_suffix(listed).name}"
+
+
+@pytest.mark.parametrize(
+    "missing", ["participants.tsv", "sessions.tsv", "scans.tsv", "scans row"]
+)
+def test_read_metadata_optional_files(tmp_path, missing):
+    """Missing data summary files or rows give None / [] instead of raising."""
+    root = _tiny_bids_for_metadata(tmp_path)
+    fnames = {
+        "participants.tsv": root / "participants.tsv",
+        "sessions.tsv": root / "sub-01" / "sub-01_sessions.tsv",
+        "scans.tsv": root / "sub-01" / "ses-eeg" / "sub-01_ses-eeg_scans.tsv",
+    }
+    bp = get_bids_path_from_fname(root / _TINY_VHDR)
+    if missing == "scans row":
+        scans = fnames["scans.tsv"].read_text(encoding="utf-8-sig")
+        fnames["scans.tsv"].write_text(scans.replace("rest", "other"), encoding="utf-8")
+        with pytest.warns(RuntimeWarning, match="is not listed in"):
+            meta = bp.read_metadata()
+    else:
+        fnames[missing].unlink()
+        meta = bp.read_metadata()
+    assert (meta["participant"] is None) == (missing == "participants.tsv")
+    assert (meta["session"] is None) == (missing == "sessions.tsv")
+    assert (meta["scans"] == []) == missing.startswith("scans")
+
+
+def test_read_metadata_sessionless(tmp_path):
+    """No sessions, content that was not fetched, and values kept as strings."""
+    eeg_dir = tmp_path / "sub-01" / "eeg"
+    eeg_dir.mkdir(parents=True)
+    vhdr = eeg_dir / "sub-01_task-rest_eeg.vhdr"
+    try:  # a dangling link, as in a git-annex (DataLad) dataset
+        vhdr.symlink_to("missing_annex_blob")
+    except OSError:  # symbolic links need privileges on Windows
+        vhdr.write_text("")
+    _write_json(eeg_dir / "sub-01_task-rest_eeg.json", {"TaskName": "rest"})
+    # A participant_id without "sub-", and "89+" (BIDS allows it above 89)
+    (tmp_path / "participants.tsv").write_text("participant_id\tage\n01\t89+\n")
+    (tmp_path / "sub-01" / "sub-01_scans.tsv").write_text(
+        f"filename\tacq_time\tweight\neeg/{vhdr.name}\tjunk\t70\n"
+    )
+    assert get_bids_path_from_fname(vhdr).read_metadata() == dict(
+        sidecar={"TaskName": "rest"},
+        participant={"participant_id": "01", "age": "89+"},
+        session=None,
+        scans=[{"filename": f"eeg/{vhdr.name}", "acq_time": "junk", "weight": "70"}],
+        data_dictionary=dict(participant={}, session={}, scans={}),
+    )
+
+
+@pytest.mark.parametrize("split", [None, "02"])
+def test_read_metadata_split(tmp_path, split):
+    """Without a split, the scans rows of every split are returned."""
+    root = _tiny_bids_for_metadata(tmp_path)
+    ses_dir = root / "sub-01" / "ses-eeg"
+    names = [f"eeg/sub-01_ses-eeg_task-split_split-{s}_eeg.vhdr" for s in ("01", "02")]
+    for name in names:
+        (ses_dir / name).write_text("")
+    rest = f"eeg/{_TINY_VHDR.name}"  # not split, next to a stale split row
+    rows = [rest, rest.replace("_eeg", "_split-01_eeg"), *names]
+    (ses_dir / "sub-01_ses-eeg_scans.tsv").write_text(
+        "filename\tacq_time\n" + "".join(f"{name}\tn/a\n" for name in rows)
+    )
+    (row,) = get_bids_path_from_fname(root / _TINY_VHDR).read_metadata()["scans"]
+    assert row["filename"] == rest
+    bp = BIDSPath(
+        subject="01", session="eeg", task="split", split=split, datatype="eeg"
+    )
+    bp.update(root=root)
+    for this_bp in (bp, bp.copy().update(suffix="eeg", extension=".vhdr")):
+        scans = this_bp.read_metadata()["scans"]
+        assert [row["filename"] for row in scans] == (
+            names if split is None else names[1:]
+        )
+
+
+@pytest.mark.parametrize(
+    "fname, kwargs",
+    [
+        ("meg/sub-01_task-rest_meg.ds", dict(task="rest", datatype="meg")),  # CTF
+        ("meg/sub-01_task-rest_meg", dict(task="rest", datatype="meg")),  # BTi/4D
+        (
+            "anat/sub-01_T1w.nii.gz",
+            dict(datatype="anat", suffix="T1w", extension=".nii.gz"),
+        ),
+    ],
+)
+def test_read_metadata_other_recordings(tmp_path, fname, kwargs):
+    """Directory-based MEG recordings and fully specified MRI paths are found."""
+    fpath = tmp_path / "sub-01" / fname
+    fpath.parent.mkdir(parents=True)
+    fpath.mkdir() if kwargs["datatype"] == "meg" else fpath.write_text("")
+    (tmp_path / "sub-01" / "sub-01_scans.tsv").write_text(f"filename\n{fname}\n")
+    meta = BIDSPath(subject="01", root=tmp_path, **kwargs).read_metadata()
+    assert meta["scans"] == [{"filename": fname}]
+
+
+@pytest.mark.parametrize("col", ["description", "ch_names", "hed_string"])
+def test_malformed_events_tsv(tmp_path, col):
+    """Reserved extra columns and negative durations are sanitized with warnings."""
+    fname = tmp_path / "events.tsv"
+    fname.write_text(f"onset\tduration\ttrial_type\t{col}\n0.1\t-0.2\tgo\tleft\n")
+    with (
+        pytest.warns(RuntimeWarning, match="negative duration"),
+        pytest.warns(RuntimeWarning, match="reserved"),
+    ):
+        kw = events_file_to_annotation_kwargs(fname)
+    assert list(kw["duration"]) == [0.0] and kw["extras"] == [{f"events_{col}": "left"}]
+
+
+def test_reserved_events_columns_keep_hed_and_existing_columns(tmp_path):
+    """Renaming a reserved column keeps sidecar HED and never overwrites a column."""
+    events_dict = {
+        "onset": ["0.1"],
+        "duration": ["0"],
+        "description": ["left"],
+        "events_description": ["kept"],
+    }
+    sidecar = tmp_path / "events.json"
+    sidecar.write_text('{"description": {"HED": {"left": "Left-side-of"}}}')
+    with pytest.warns(RuntimeWarning, match="'events_description_1'"):
+        kw, events_dict = _make_annotation_kwargs(events_dict)
+    assert kw["extras"] == [
+        {"events_description": "kept", "events_description_1": "left"}
+    ]
+    assert _assemble_hed_from_sidecar(events_dict, sidecar) == ["Left-side-of"]
