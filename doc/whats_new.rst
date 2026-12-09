@@ -11,7 +11,7 @@ What's new?
 
 .. _changes_0_21:
 
-Version 0.21 (unreleased)
+Version 0.21 (2026-12-08)
 -------------------------
 
 👩🏽‍💻 Authors
@@ -26,6 +26,7 @@ The following authors had contributed before. Thank you for sticking around! �
 
 * `Bruno Aristimunha`_
 * `Eric Larson`_
+* `Erica Peterson`_
 * `Scott Huberty`_
 * `Stefan Appelhoff`_
 
@@ -59,7 +60,7 @@ Detailed list of changes
 🛠 Requirements
 ^^^^^^^^^^^^^^^
 
-- None yet
+- None
 
 🪲 Bug fixes
 ^^^^^^^^^^^^
