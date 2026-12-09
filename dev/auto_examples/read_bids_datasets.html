@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Read BIDS datasets &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>Read BIDS datasets &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=4771c022"></script>
+    <script src="../_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -155,7 +155,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -572,7 +572,9 @@ inspect BIDS-formatted data.</p>
 <section id="imports">
 <h2>Imports<a class="headerlink" href="#imports" title="Link to this heading">#</a></h2>
 <p>We are importing everything we need for this example:</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">openneuro</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">pprint</span><span class="w">
+</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">openneuro</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">mne</span><span class="nn">.</span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">sample</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="w">
@@ -608,7 +610,7 @@ run the example.</p>
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>🌍 Preparing to download ds002778 …
 📥 Checking 19 files, downloading as needed (5 concurrent downloads).
-Overall ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 30.3/30.3 MB 12.7 MB/s 0:00:00
+Overall ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 30.3/30.3 MB 260.5 MB/s 0:00:00
 ✅ Finished downloading ds002778 (downloaded 0 files and 0 B).
 </pre></div>
 </div>
@@ -773,9 +775,7 @@ automatically based on the suffix and <strong>BIDS entities</strong>  we passed 
 <a class="reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">BIDSPath</span></code></a>; in our case, <code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span></code> and <code class="docutils literal notranslate"><span class="pre">task</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>There are many more supported entities, the most-commonly used among them
-probably being <code class="docutils literal notranslate"><span class="pre">acquisition</span></code>. Please see
-<a class="reference internal" href="bidspath.html#bidspath-example"><span class="std std-ref">our introduction to BIDSPath</span></a> to learn more
+<p>Please see <a class="reference internal" href="bidspath.html#bidspath-example"><span class="std std-ref">our introduction to BIDSPath</span></a> to learn more
 about entities, <code class="docutils literal notranslate"><span class="pre">basename</span></code>, and <code class="docutils literal notranslate"><span class="pre">BIDSPath</span></code> in general.</p>
 </div>
 <p>But what about that filename extension, now? <a class="reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.fpath" title="mne_bids.BIDSPath.fpath"><code class="xref py py-class docutils literal notranslate"><span class="pre">fpath</span></code></a>, which
@@ -785,9 +785,113 @@ Omitting the filename extension in your script can make your code
 more portable. Note that, however, you <em>can</em> explicitly specify an
 extension too, by passing e.g. <code class="docutils literal notranslate"><span class="pre">extension=&quot;.bdf&quot;</span></code> to <a class="reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">BIDSPath</span></code></a>.</p>
 </section>
+<section id="read-metadata">
+<h2>Read metadata<a class="headerlink" href="#read-metadata" title="Link to this heading">#</a></h2>
+<p>Let’s use <a class="reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_metadata()</span></code></a> to review any relevant information
+for this recording from <code class="docutils literal notranslate"><span class="pre">participants.{json,</span> <span class="pre">tsv}</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&lt;match&gt;_sessions.{json,tsv}</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;match&gt;_scans.{json,</span> <span class="pre">tsv}</span></code> files:</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-pprint sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/pprint.html#pprint.pprint" title="pprint.pprint"><span class="n">pprint</span><span class="o">.</span><span class="n">pprint</span></a><span class="p">(</span><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-method reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><span class="n">bids_path</span><span class="o">.</span><span class="n">read_metadata</span></a><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">sort_dicts</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>{'sidecar': {'TaskName': 'rest',
+             'Manufacturer': 'Biosemi',
+             'PowerLineFrequency': 60,
+             'SamplingFrequency': 512.0,
+             'SoftwareFilters': 'n/a',
+             'RecordingDuration': 190.998046875,
+             'RecordingType': 'continuous',
+             'EEGReference': 'n/a',
+             'EEGGround': 'n/a',
+             'EEGPlacementScheme': 'n/a',
+             'EEGChannelCount': 40,
+             'EOGChannelCount': 0,
+             'ECGChannelCount': 0,
+             'EMGChannelCount': 0,
+             'MiscChannelCount': 0,
+             'TriggerChannelCount': 1},
+ 'participant': {'participant_id': 'sub-pd6',
+                 'age': 62.0,
+                 'gender': 'f',
+                 'hand': 'r',
+                 'MMSE': '30',
+                 'NAART': '42',
+                 'disease_duration': '8',
+                 'rl_deficits': 'L OFF meds, more R ON meds',
+                 'notes': 'Used preprocessed data from EEGLAB .mat file '
+                          'instead of raw data for pd on'},
+ 'session': None,
+ 'scans': [{'filename': 'eeg/sub-pd6_ses-off_task-rest_eeg.bdf',
+            'acq_time': datetime.datetime(2011, 2, 18, 13, 7, 18, tzinfo=datetime.timezone.utc)}],
+ 'data_dictionary': {'participant': {'participant_id': {'Description': 'Unique '
+                                                                       'participant '
+                                                                       'identifier'},
+                                     'age': {'Description': 'Age of the '
+                                                            'participant at '
+                                                            'time of testing',
+                                             'Units': 'years'},
+                                     'gender': {'Description': 'Gender '
+                                                               'identity of '
+                                                               'the '
+                                                               'participant',
+                                                'Levels': {'F': 'female',
+                                                           'M': 'male'}},
+                                     'hand': {'Description': 'Handedness of '
+                                                             'the participant',
+                                              'Levels': {'R': 'right',
+                                                         'L': 'left',
+                                                         'A': 'ambidextrous'}},
+                                     'MMSE': {'Description': 'Mini-Mental '
+                                                             'State '
+                                                             'Examination '
+                                                             'score',
+                                              'Levels': {'&gt;24': 'normal '
+                                                                'cognition',
+                                                         '19 - 23': 'mild '
+                                                                    'cognitive '
+                                                                    'impairment',
+                                                         '10 - 18': 'moderate '
+                                                                    'cognitive '
+                                                                    'impairment',
+                                                         '&lt;9': 'severe '
+                                                               'cognitive '
+                                                               'impairment'}},
+                                     'NAART': {'Description': 'North American '
+                                                              'Adult Reading '
+                                                              'Test score, '
+                                                              'scored similar '
+                                                              'to an IQ test '
+                                                              'on a '
+                                                              '100-point-based '
+                                                              'scale'},
+                                     'disease_duration': {'Description': 'How '
+                                                                         'long '
+                                                                         'since '
+                                                                         'the '
+                                                                         'patient '
+                                                                         'was '
+                                                                         'diagnosed',
+                                                          'Units': 'years'},
+                                     'rl_deficits': {'Description': 'Which '
+                                                                    'side of '
+                                                                    'the body '
+                                                                    'has '
+                                                                    'deficits '
+                                                                    'and how '
+                                                                    'great '
+                                                                    'these '
+                                                                    'deficits '
+                                                                    'are'},
+                                     'notes': {'Description': 'Experimenter/curator '
+                                                              'notes on '
+                                                              'collection and '
+                                                              'curation'}},
+                     'session': {},
+                     'scans': {}}}
+</pre></div>
+</div>
+</section>
 <section id="read-the-data">
 <h2>Read the data<a class="headerlink" href="#read-the-data" title="Link to this heading">#</a></h2>
-<p>Let’s read the data! It’s just a single line of code:</p>
+<p>Finally, let’s read the data! It’s just a single line of code:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">raw</span> <span class="o">=</span> <a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-function reference internal" href="../generated/mne_bids.read_raw_bids.html#mne_bids.read_raw_bids" title="mne_bids.read_raw_bids"><span class="n">read_raw_bids</span></a><span class="p">(</span><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><span class="n">bids_path</span></a><span class="o">=</span><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><span class="n">bids_path</span></a><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/opt/circleci/.pyenv/versions/3.14.4/lib/python3.14/contextlib.py:85: RuntimeWarning: Unable to map the following column(s) to MNE:
@@ -838,7 +942,7 @@ For automatic theme detection, "darkdetect" has to be installed! You can install
 &lt;MNEBrowseFigure | RawBDF, browsing 41 channels, 191.0 s&gt;
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.470 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.545 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-read-bids-datasets-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/07841a9269d1816a3add41f32d8a5ed2/read_bids_datasets.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">read_bids_datasets.ipynb</span></code></a></p>
@@ -905,6 +1009,7 @@ For automatic theme detection, "darkdetect" has to be installed! You can install
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#download-a-bids-dataset-from-openneuro">Download a BIDS dataset from OpenNeuro</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-the-dataset-contents">Explore the dataset contents</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prepare-reading-the-data">Prepare reading the data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-metadata">Read metadata</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-the-data">Read the data</a></li>
 </ul>
   </nav></div>

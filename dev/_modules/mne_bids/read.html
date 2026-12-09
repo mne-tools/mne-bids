@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.read &#8212; MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</title>
+    <title>mne_bids.read &#8212; MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=4771c022"></script>
+    <script src="../../_static/documentation_options.js?v=ce40d9cd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev45+g9ab311be5" />
+  <meta name="docsearch:version" content="0.21.0.dev46+g5ea8c9227" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -152,7 +152,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev45+g9ab311be5 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev46+g5ea8c9227 documentation</p>
   
 </a></div>
     
@@ -537,12 +537,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.path</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BIDSPath</span><span class="p">,</span>
     <span class="n">_find_matching_sidecar</span><span class="p">,</span>
+    <span class="n">_find_scan_row</span><span class="p">,</span>
     <span class="n">_infer_datatype</span><span class="p">,</span>
     <span class="n">_parse_ext</span><span class="p">,</span>
     <span class="n">_share_dir_listings</span><span class="p">,</span>
     <span class="n">get_bids_path_from_fname</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="n">_drop</span><span class="p">,</span> <span class="n">_from_tsv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="n">_drop</span><span class="p">,</span> <span class="n">_from_tsv</span><span class="p">,</span> <span class="n">_read_tsv_rows</span><span class="p">,</span> <span class="n">_typed_row</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_convert_dt_to_utc</span><span class="p">,</span>
     <span class="n">_get_ch_type_mapping</span><span class="p">,</span>
@@ -832,20 +833,26 @@
 <span class="sd">    -------</span>
 <span class="sd">    participants : dict</span>
 <span class="sd">        The rows keyed by subject label (``participant_id`` without the</span>
-<span class="sd">        ``sub-`` prefix), each a dict from column name to value. Values are</span>
-<span class="sd">        strings, and ``n/a`` becomes None.</span>
+<span class="sd">        ``sub-`` prefix), each a dict from column name to value (including</span>
+<span class="sd">        the ``participant_id`` column itself). ``n/a`` becomes None,</span>
+<span class="sd">        ``acq_time`` becomes a UTC datetime (naive timestamps are interpreted</span>
+<span class="sd">        in the local timezone) and ``age``, ``height``, ``weight`` become</span>
+<span class="sd">        floats. Other values, and values that cannot be parsed (such as an</span>
+<span class="sd">        ``age`` of ``89+``), stay strings.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    .. versionadded:: 0.21</span>
 <span class="sd">    """</span>
-    <span class="n">table</span> <span class="o">=</span> <span class="n">_from_tsv</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"participant_id"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">table</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2"> has no participant_id column."</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">_read_tsv_rows</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"participant_id"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">)</span>
     <span class="n">participants</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">table</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
-        <span class="n">row</span> <span class="o">=</span> <span class="p">{</span><span class="n">col</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">val</span> <span class="o">==</span> <span class="s2">"n/a"</span> <span class="k">else</span> <span class="n">val</span> <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">values</span><span class="p">)}</span>
-        <span class="n">participants</span><span class="p">[</span><span class="n">row</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"participant_id"</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"sub-"</span><span class="p">)]</span> <span class="o">=</span> <span class="n">row</span>
+    <span class="k">for</span> <span class="n">raw_id</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">sub</span> <span class="o">=</span> <span class="n">raw_id</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"sub-"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sub</span> <span class="ow">in</span> <span class="n">participants</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Duplicate subject </span><span class="si">{</span><span class="n">sub</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">; preferring 'sub-' prefix."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">raw_id</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"sub-"</span><span class="p">):</span>
+                <span class="k">continue</span>
+        <span class="n">participants</span><span class="p">[</span><span class="n">sub</span><span class="p">]</span> <span class="o">=</span> <span class="n">_typed_row</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">participants</span></div>
 
 
@@ -976,10 +983,6 @@
     <span class="n">scans_tsv</span> <span class="o">=</span> <span class="n">_from_tsv</span><span class="p">(</span><span class="n">scans_fname</span><span class="p">)</span>
     <span class="n">fname</span> <span class="o">=</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="o">.</span><span class="n">name</span>
 
-    <span class="c1"># get the row corresponding to the file</span>
-    <span class="c1"># use string concatenation instead of os.path</span>
-    <span class="c1"># to work nicely with windows</span>
-    <span class="n">data_fname</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">bids_path</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span> <span class="o">/</span> <span class="n">fname</span>
     <span class="n">fnames</span> <span class="o">=</span> <span class="n">scans_tsv</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">]</span>
     <span class="n">fnames</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span> <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">fnames</span><span class="p">]</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">fnames</span><span class="p">:</span>  <span class="c1"># header-only scans.tsv</span>
@@ -989,34 +992,15 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="n">acq_times</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"n/a"</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">fnames</span><span class="p">)</span>
 
-    <span class="c1"># There are three possible extensions for BrainVision</span>
-    <span class="c1"># First gather all the possible extensions</span>
-    <span class="n">acq_suffixes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">fname</span><span class="o">.</span><span class="n">suffix</span> <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">fnames</span><span class="p">)</span>
-    <span class="c1"># Add the filename extension for the bids folder</span>
-    <span class="n">acq_suffixes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">data_fname</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">suffix</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".vhdr"</span><span class="p">,</span> <span class="s2">".eeg"</span><span class="p">,</span> <span class="s2">".vmrk"</span><span class="p">)</span> <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">acq_suffixes</span><span class="p">):</span>
-        <span class="n">ext</span> <span class="o">=</span> <span class="n">fnames</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">suffix</span>
-        <span class="n">data_fname</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">data_fname</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="n">ext</span><span class="p">)</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">row_ind</span> <span class="o">=</span> <span class="n">fnames</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">data_fname</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-        <span class="n">row_ind</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">fname</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".pdf"</span><span class="p">):</span>
-            <span class="n">alt_fname</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">bids_path</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">row_ind</span> <span class="o">=</span> <span class="n">fnames</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">alt_fname</span><span class="p">)</span>
-                <span class="n">data_fname</span> <span class="o">=</span> <span class="n">alt_fname</span>
-            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="k">pass</span>
-        <span class="k">if</span> <span class="n">row_ind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">matches</span> <span class="o">=</span> <span class="n">get_close_matches</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">data_fname</span><span class="p">),</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fnames</span><span class="p">])</span>
-            <span class="n">hint</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" Did you mean one of </span><span class="si">{</span><span class="n">matches</span><span class="si">}</span><span class="s2">?"</span> <span class="k">if</span> <span class="n">matches</span> <span class="k">else</span> <span class="s2">""</span>
-            <span class="n">warn</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data_fname</span><span class="si">}</span><span class="s2"> is not listed in </span><span class="si">{</span><span class="n">scans_fname</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2"> "</span>
-                <span class="s2">"Leaving raw.info['meas_date'] unchanged."</span>
-            <span class="p">)</span>
-            <span class="k">return</span> <span class="n">raw</span>
+    <span class="n">row_ind</span><span class="p">,</span> <span class="n">data_fname</span> <span class="o">=</span> <span class="n">_find_scan_row</span><span class="p">(</span><span class="n">fnames</span><span class="p">,</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="p">,</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">row_ind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">matches</span> <span class="o">=</span> <span class="n">get_close_matches</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">data_fname</span><span class="p">),</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fnames</span><span class="p">])</span>
+        <span class="n">hint</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" Did you mean one of </span><span class="si">{</span><span class="n">matches</span><span class="si">}</span><span class="s2">?"</span> <span class="k">if</span> <span class="n">matches</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data_fname</span><span class="si">}</span><span class="s2"> is not listed in </span><span class="si">{</span><span class="n">scans_fname</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="s2">"Leaving raw.info['meas_date'] unchanged."</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">raw</span>
 
     <span class="c1"># check whether all split files have the same acq_time</span>
     <span class="c1"># and throw an error if they don't</span>
