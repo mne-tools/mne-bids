@@ -19,7 +19,7 @@ Version 0.22 (unreleased)
 
 The following authors contributed for the first time. Thank you so much! 🤩
 
-* None yet
+* `Varun Bajpai`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
 
@@ -46,7 +46,7 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^

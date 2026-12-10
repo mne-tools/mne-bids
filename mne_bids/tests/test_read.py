@@ -294,6 +294,25 @@ def test_read_raw_bids_task_none_warns(tmp_path):
     assert raw_read is not None
 
 
+@pytest.mark.parametrize("blob_name", ["d3ae6a50b8fa0aee4b03a485", "blob_meg.fif"])
+def test_read_raw_bids_fif_symlink(tmp_path, blob_name):
+    """Test reading a FIF symlink whose target may lack the .fif extension."""
+    raw = _make_parallel_raw("01")
+    bids_path = BIDSPath(subject="01", task="rest", datatype="meg", root=tmp_path)
+    bids_path = write_raw_bids(
+        raw, bids_path, allow_preload=True, format="FIF", verbose=False
+    )
+    blob = tmp_path / "blobs" / blob_name  # e.g., huggingface_hub cache
+    blob.parent.mkdir()
+    bids_path.fpath.replace(blob)
+    try:
+        bids_path.fpath.symlink_to(blob)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not supported on this platform")
+    raw_read = read_raw_bids(bids_path, verbose=False)
+    assert raw_read.ch_names == raw.ch_names
+
+
 @pytest.mark.slow  # ~10s on macOS Intel CI
 @pytest.mark.filterwarnings(
     "ignore:No events found or provided:RuntimeWarning",
