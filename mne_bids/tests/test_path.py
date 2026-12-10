@@ -1900,6 +1900,7 @@ def test_match_basic(bids_root):
     bids_path_01 = BIDSPath(root=bids_root, run="01")
     paths = bids_path_01.match()
     assert [p.extension for p in paths] == [".tsv", ".tsv", ".fif"]
+    assert bids_path_01.match(recordings_only=True) == paths[-1:]
 
     # Check handling of `extension`, part 2: extension specified.
     bids_path_01 = BIDSPath(root=bids_root, run="01", extension=".fif", datatype="meg")
@@ -2202,44 +2203,26 @@ def test_find_matching_paths_mefd(tmp_path):
 
 
 def test_find_matching_paths_recordings_only(tmp_path):
-    """Test that recordings_only keeps one file per recording and no sidecars."""
-    recordings = [
-        "sub-01/meg/sub-01_task-rest_split-01_meg.fif",
-        "sub-01/eeg/sub-01_task-rest_eeg.vhdr",
-        "sub-01/anat/sub-01_T1w.nii.gz",
-        "sub-01/dwi/sub-01_dwi.nii",
-        "sub-01/fmap/sub-01_phasediff.nii.gz",
-        "sub-01/func/sub-01_task-rest_bold.nii.gz",
-        "sub-01/mrs/sub-01_svs.nii",
-        "sub-01/perf/sub-01_asl.nii.gz",
-        "sub-01/pet/sub-01_pet.nii",
-        "sub-01/motion/sub-01_task-rest_tracksys-x_motion.tsv",
-    ]
-    others = [
-        "participants.tsv",
-        "sub-01/meg/sub-01_task-rest_split-02_meg.fif",
-        "sub-01/meg/sub-01_acq-crosstalk_meg.fif",
-        "sub-01/meg/sub-01_acq-calibration_meg.dat",
-        "sub-01/meg/sub-01_task-rest_meg.json",
-        "sub-01/eeg/sub-01_task-rest_eeg.vmrk",
-        "sub-01/eeg/sub-01_task-rest_eeg.eeg",
-        "sub-01/eeg/sub-01_task-rest_events.tsv",
-        "sub-01/func/sub-01_task-rest_events.tsv",
-        "sub-01/dwi/sub-01_dwi.bval",
-        "sub-01/dwi/sub-01_dwi.bvec",
-        "sub-01/mrs/sub-01_svs.json",
-        "sub-01/perf/sub-01_aslcontext.tsv",
-        "sub-01/pet/sub-01_recording-manual_blood.tsv",
-        "sub-01/motion/sub-01_task-rest_tracksys-x_channels.tsv",
-    ]
-    for fname in recordings + others:
-        (tmp_path / fname).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / fname).touch()
-    paths = find_matching_paths(tmp_path, recordings_only=True)
-    found = sorted(p.fpath.relative_to(tmp_path).as_posix() for p in paths)
-    assert found == sorted(recordings)
-    paths = BIDSPath(root=tmp_path, datatype="meg").match(recordings_only=True)
-    assert [p.fpath.relative_to(tmp_path).as_posix() for p in paths] == recordings[:1]
+    """Only the first file of each datatype is a recording."""
+    for datatype, names in {
+        "meg": "task-rest_split-01_meg.fif task-rest_split-02_meg.fif "
+        "acq-crosstalk_meg.fif acq-calibration_meg.dat task-rest_meg.json",
+        "eeg": "task-rest_eeg.vhdr task-rest_eeg.vmrk task-rest_eeg.eeg "
+        "task-rest_events.tsv",
+        "anat": "T1w.nii.gz",
+        "dwi": "dwi.nii dwi.bval dwi.bvec",
+        "fmap": "phasediff.nii.gz",
+        "func": "task-rest_bold.nii.gz task-rest_events.tsv",
+        "mrs": "svs.nii svs.json",
+        "perf": "asl.nii.gz aslcontext.tsv",
+        "pet": "pet.nii recording-manual_blood.tsv",
+        "motion": "task-rest_tracksys-x_motion.tsv task-rest_tracksys-x_channels.tsv",
+    }.items():
+        files = [tmp_path / "sub-01" / datatype / f"sub-01_{n}" for n in names.split()]
+        paths = find_matching_paths(
+            tmp_path, fnames=[*files, "participants.tsv"], recordings_only=True
+        )
+        assert [p.fpath for p in paths] == files[:1]
 
 
 @pytest.mark.parametrize("check", [False, True])
