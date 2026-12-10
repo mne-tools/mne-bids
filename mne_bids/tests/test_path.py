@@ -2206,7 +2206,8 @@ def test_find_matching_paths_recordings_only(tmp_path):
     """Only the first file of each datatype is a recording."""
     for datatype, names in {
         "meg": "task-rest_split-01_meg.fif task-rest_split-02_meg.fif "
-        "acq-crosstalk_meg.fif acq-calibration_meg.dat task-rest_meg.json",
+        "acq-crosstalk_meg.fif acq-calibration_meg.dat task-rest_meg.json "
+        "task-rest_acq-pre_markers.sqd task-rest_epo.fif",
         "eeg": "task-rest_eeg.vhdr task-rest_eeg.vmrk task-rest_eeg.eeg "
         "task-rest_events.tsv",
         "anat": "T1w.nii.gz",

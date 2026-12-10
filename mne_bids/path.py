@@ -35,6 +35,7 @@ from mne_bids.config import (
     ALLOWED_PATH_ENTITIES_SHORT,
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
+    EPHY_ALLOWED_DATATYPES,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -3255,8 +3256,10 @@ def find_matching_paths(
     recordings_only : bool
         If ``True``, only returns one file per recording: files whose extension
         is a recording format of their datatype (such as ``.fif`` for ``meg``
-        or ``.nii.gz`` for ``anat``), without sidecars, the ``split-02`` and
-        later parts of split recordings, or MEG ``acq-crosstalk`` files.
+        or ``.nii.gz`` for ``anat``) and, for electrophysiology and motion
+        data, whose suffix is the datatype (such as ``_meg.fif``). Sidecars,
+        the ``split-02`` and later parts of split recordings, and MEG
+        ``acq-crosstalk`` files are left out.
         Defaults to ``False``.
 
         .. versionadded:: 0.22
@@ -3327,13 +3330,15 @@ def find_matching_paths(
 
     bids_paths = _fnames_to_bidspaths(fpaths_filtered, root, check=check)
     if recordings_only:
+        # Recordings of these datatypes have the datatype as their suffix
+        suffix_is_datatype = (*EPHY_ALLOWED_DATATYPES, "motion")
         bids_paths = [
             bp
             for bp in bids_paths
             if bp.extension in ALLOWED_DATATYPE_EXTENSIONS.get(bp.datatype, ())
-            and (bp.datatype != "motion" or bp.suffix == "motion")
+            and (bp.datatype not in suffix_is_datatype or bp.suffix == bp.datatype)
             and (bp.split is None or int(bp.split) == 1)
-            and bp.acquisition != "crosstalk"
+            and not (bp.datatype == "meg" and bp.acquisition == "crosstalk")
         ]
     return bids_paths
 
