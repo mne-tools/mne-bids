@@ -320,6 +320,14 @@ allowed_extensions_motion = [
     ".tsv",  # Tab-separated values
 ]
 
+allowed_extensions_anat = [".nii", ".nii.gz"]
+allowed_extensions_dwi = [".nii", ".nii.gz"]
+allowed_extensions_fmap = [".nii", ".nii.gz"]
+allowed_extensions_func = [".nii", ".nii.gz"]
+allowed_extensions_mrs = [".nii", ".nii.gz"]  # NIfTI-MRS, introduced in BIDS 1.10
+allowed_extensions_perf = [".nii", ".nii.gz"]
+allowed_extensions_pet = [".nii", ".nii.gz"]
+
 # allowed extensions (data formats) in BIDS spec
 ALLOWED_DATATYPE_EXTENSIONS = {
     "meg": allowed_extensions_meg,
@@ -328,10 +336,13 @@ ALLOWED_DATATYPE_EXTENSIONS = {
     "ieeg": allowed_extensions_ieeg,
     "nirs": allowed_extensions_nirs,
     "motion": allowed_extensions_motion,
-    **{
-        datatype: [".nii", ".nii.gz"]
-        for datatype in ("anat", "dwi", "fmap", "func", "mrs", "perf", "pet")
-    },
+    "anat": allowed_extensions_anat,
+    "dwi": allowed_extensions_dwi,
+    "fmap": allowed_extensions_fmap,
+    "func": allowed_extensions_func,
+    "mrs": allowed_extensions_mrs,
+    "perf": allowed_extensions_perf,
+    "pet": allowed_extensions_pet,
 }
 
 # allow additional extensions that are not BIDS

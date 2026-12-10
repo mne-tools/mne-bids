@@ -2207,7 +2207,12 @@ def test_find_matching_paths_recordings_only(tmp_path):
         "sub-01/meg/sub-01_task-rest_split-01_meg.fif",
         "sub-01/eeg/sub-01_task-rest_eeg.vhdr",
         "sub-01/anat/sub-01_T1w.nii.gz",
+        "sub-01/dwi/sub-01_dwi.nii",
+        "sub-01/fmap/sub-01_phasediff.nii.gz",
         "sub-01/func/sub-01_task-rest_bold.nii.gz",
+        "sub-01/mrs/sub-01_svs.nii",
+        "sub-01/perf/sub-01_asl.nii.gz",
+        "sub-01/pet/sub-01_pet.nii",
         "sub-01/motion/sub-01_task-rest_tracksys-x_motion.tsv",
     ]
     others = [
@@ -2220,6 +2225,11 @@ def test_find_matching_paths_recordings_only(tmp_path):
         "sub-01/eeg/sub-01_task-rest_eeg.eeg",
         "sub-01/eeg/sub-01_task-rest_events.tsv",
         "sub-01/func/sub-01_task-rest_events.tsv",
+        "sub-01/dwi/sub-01_dwi.bval",
+        "sub-01/dwi/sub-01_dwi.bvec",
+        "sub-01/mrs/sub-01_svs.json",
+        "sub-01/perf/sub-01_aslcontext.tsv",
+        "sub-01/pet/sub-01_recording-manual_blood.tsv",
         "sub-01/motion/sub-01_task-rest_tracksys-x_channels.tsv",
     ]
     for fname in recordings + others:
