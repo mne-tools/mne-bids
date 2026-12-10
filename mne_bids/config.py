@@ -291,42 +291,43 @@ IGNORED_CHANNELS = {
     "Biosemi": ["STI 014"],
 }
 
-allowed_extensions_meg = [".con", ".sqd", ".fif", ".pdf", ".ds"]
-allowed_extensions_eeg = [
+allowed_extensions_meg = (".con", ".sqd", ".fif", ".pdf", ".ds")
+allowed_extensions_eeg = (
     ".vhdr",  # BrainVision, accompanied by .vmrk, .eeg
     ".edf",  # European Data Format
     ".bdf",  # Biosemi
     ".set",  # EEGLAB, potentially accompanied by .fdt
-]
+)
 
-allowed_extensions_emg = [
+allowed_extensions_emg = (
     ".edf",  # European Data Format
     ".bdf",  # Biosemi
-]
+)
 
-allowed_extensions_ieeg = [
+allowed_extensions_ieeg = (
     ".vhdr",  # BrainVision, accompanied by .vmrk, .eeg
     ".edf",  # European Data Format
     ".set",  # EEGLAB, potentially accompanied by .fdt
     ".mefd",  # MEF3: Multiscale Electrophysiology File (directory)
     ".nwb",  # Neurodata without borders
-]
+)
 
-allowed_extensions_nirs = [
+allowed_extensions_nirs = (
     ".snirf",  # SNIRF
-]
+)
 
-allowed_extensions_motion = [
+allowed_extensions_motion = (
     ".tsv",  # Tab-separated values
-]
+)
 
-allowed_extensions_anat = [".nii", ".nii.gz"]
-allowed_extensions_dwi = [".nii", ".nii.gz"]
-allowed_extensions_fmap = [".nii", ".nii.gz"]
-allowed_extensions_func = [".nii", ".nii.gz"]
-allowed_extensions_mrs = [".nii", ".nii.gz"]  # NIfTI-MRS, introduced in BIDS 1.10
-allowed_extensions_perf = [".nii", ".nii.gz"]
-allowed_extensions_pet = [".nii", ".nii.gz"]
+_nii_exts = (".nii", ".nii.gz")
+allowed_extensions_anat = _nii_exts
+allowed_extensions_dwi = _nii_exts
+allowed_extensions_fmap = _nii_exts
+allowed_extensions_func = _nii_exts
+allowed_extensions_mrs = _nii_exts  # NIfTI-MRS, introduced in BIDS 1.10
+allowed_extensions_perf = _nii_exts
+allowed_extensions_pet = _nii_exts
 
 # allowed extensions (data formats) in BIDS spec
 ALLOWED_DATATYPE_EXTENSIONS = {
@@ -355,7 +356,7 @@ ALLOWED_INPUT_EXTENSIONS = sorted(
         + allowed_extensions_emg
         + allowed_extensions_ieeg
         + allowed_extensions_nirs
-        + [".lay", ".EEG", ".cnt", ".CNT", ".bin", ".cdt"]
+        + (".lay", ".EEG", ".cnt", ".CNT", ".bin", ".cdt")
     )
 )
 

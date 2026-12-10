@@ -958,7 +958,7 @@ class BIDSPath:
                     # now only use valid datatype extension
                     if self.extension is None:
                         valid_exts = ALLOWED_DATATYPE_EXTENSIONS.get(
-                            self.datatype, sum(ALLOWED_DATATYPE_EXTENSIONS.values(), [])
+                            self.datatype, sum(ALLOWED_DATATYPE_EXTENSIONS.values(), ())
                         )
                     else:
                         valid_exts = [self.extension]
