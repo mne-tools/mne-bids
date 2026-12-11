@@ -951,8 +951,9 @@ def test_schema_entities_order_and_validation():
     schema_exts = dict()
     for group in schema.rules.files.raw.values():
         for rule in group.values():
-            for datatype in rule.get("datatypes", ()):
-                exts = {ext.rstrip("/") for ext in rule.get("extensions", ())}
+            for datatype in rule["datatypes"]:
+                # strip forward slashes: ".ds/" -> ".ds", "/" -> ""
+                exts = {ext.rstrip("/") for ext in rule["extensions"]}
                 schema_exts.setdefault(datatype, set()).update(exts)
     for datatype, exts in ALLOWED_DATATYPE_EXTENSIONS.items():
         if datatype in schema_exts and ".*" not in schema_exts[datatype]:
