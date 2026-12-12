@@ -1272,7 +1272,7 @@ def _sidecar_json(
             try:
                 mne.chpi.extract_chpi_locs_kit(raw)
                 chpi = True
-            except (RuntimeError, ValueError):
+            except (RuntimeError, TypeError, ValueError):
                 chpi = False
                 logger.info("Could not find cHPI information in raw data.")
         elif system in ["122m", "306m"]:
