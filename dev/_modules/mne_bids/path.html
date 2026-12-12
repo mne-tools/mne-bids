@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev2+gec47abd81 documentation</title>
+    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=020523f0"></script>
+    <script src="../../_static/documentation_options.js?v=a803d083"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev2+gec47abd81" />
+  <meta name="docsearch:version" content="0.22.0.dev3+g0240ab388" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -152,7 +152,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev2+gec47abd81 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</p>
   
 </a></div>
     
@@ -540,6 +540,7 @@
     <span class="n">ALLOWED_PATH_ENTITIES_SHORT</span><span class="p">,</span>
     <span class="n">ALLOWED_SPACES</span><span class="p">,</span>
     <span class="n">ENTITY_VALUE_TYPE</span><span class="p">,</span>
+    <span class="n">EPHY_ALLOWED_DATATYPES</span><span class="p">,</span>
     <span class="n">_get_readers</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -1476,7 +1477,7 @@
                     <span class="c1"># now only use valid datatype extension</span>
                     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">extension</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                         <span class="n">valid_exts</span> <span class="o">=</span> <span class="n">ALLOWED_DATATYPE_EXTENSIONS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                            <span class="bp">self</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ALLOWED_DATATYPE_EXTENSIONS</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="p">[])</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ALLOWED_DATATYPE_EXTENSIONS</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="p">())</span>
                         <span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">valid_exts</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">extension</span><span class="p">]</span>
@@ -1662,7 +1663,14 @@
 
 <div class="viewcode-block" id="BIDSPath.match">
 <a class="viewcode-back" href="../../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.match">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">match</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_json</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ignore_nosub</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">match</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">ignore_json</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">ignore_nosub</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">recordings_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Get a list of all matching paths in the root directory.</span>
 
 <span class="sd">        Performs a recursive search, starting in ``.root`` (if set), based on</span>
@@ -1680,6 +1688,11 @@
 <span class="sd">            (default), the ``.check`` attribute of the returned</span>
 <span class="sd">            :class:`mne_bids.BIDSPath` object will be set to ``True`` for paths that</span>
 <span class="sd">            do conform to BIDS, and to ``False`` for those that don't.</span>
+<span class="sd">        recordings_only : bool</span>
+<span class="sd">            If ``True``, only returns one file per recording. See</span>
+<span class="sd">            :func:`mne_bids.find_matching_paths`. Defaults to ``False``.</span>
+
+<span class="sd">            .. versionadded:: 0.22</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1709,6 +1722,7 @@
             <span class="n">check</span><span class="o">=</span><span class="n">check</span><span class="p">,</span>
             <span class="n">ignore_json</span><span class="o">=</span><span class="n">ignore_json</span><span class="p">,</span>
             <span class="n">ignore_nosub</span><span class="o">=</span><span class="n">ignore_nosub</span><span class="p">,</span>
+            <span class="n">recordings_only</span><span class="o">=</span><span class="n">recordings_only</span><span class="p">,</span>
             <span class="n">datatypes</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">datatype</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">datatype</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">suffixes</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">suffix</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">suffix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">extensions</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">extension</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">extension</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
@@ -3718,6 +3732,7 @@
     <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">ignore_json</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">ignore_nosub</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">recordings_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">fnames</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Get list of all matching paths for all matching entity values.</span>
@@ -3799,6 +3814,16 @@
 <span class="sd">    ignore_nosub : bool</span>
 <span class="sd">        If ``True``, ignores all files that are not of the form ``root/sub-*``.</span>
 <span class="sd">        Defaults to ``False``.</span>
+<span class="sd">    recordings_only : bool</span>
+<span class="sd">        If ``True``, only returns one file per recording: files whose extension</span>
+<span class="sd">        is a recording format of their datatype (such as ``.fif`` for ``meg``</span>
+<span class="sd">        or ``.nii.gz`` for ``anat``) and, for electrophysiology and motion</span>
+<span class="sd">        data, whose suffix is the datatype (such as ``_meg.fif``). Sidecars,</span>
+<span class="sd">        the ``split-02`` and later parts of split recordings, and MEG</span>
+<span class="sd">        ``acq-crosstalk`` files are left out.</span>
+<span class="sd">        Defaults to ``False``.</span>
+
+<span class="sd">        .. versionadded:: 0.22</span>
 <span class="sd">    fnames : iterable of path-like | None</span>
 <span class="sd">        File paths to filter instead of listing the files in ``root``, for</span>
 <span class="sd">        example the members of an archive or the listing of a remote dataset.</span>
@@ -3865,6 +3890,17 @@
     <span class="p">)</span>
 
     <span class="n">bids_paths</span> <span class="o">=</span> <span class="n">_fnames_to_bidspaths</span><span class="p">(</span><span class="n">fpaths_filtered</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="n">check</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">recordings_only</span><span class="p">:</span>
+        <span class="c1"># Recordings of these datatypes have the datatype as their suffix</span>
+        <span class="n">suffix_is_datatype</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">EPHY_ALLOWED_DATATYPES</span><span class="p">,</span> <span class="s2">"motion"</span><span class="p">)</span>
+        <span class="n">bids_paths</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">bp</span>
+            <span class="k">for</span> <span class="n">bp</span> <span class="ow">in</span> <span class="n">bids_paths</span>
+            <span class="k">if</span> <span class="n">bp</span><span class="o">.</span><span class="n">extension</span> <span class="ow">in</span> <span class="n">ALLOWED_DATATYPE_EXTENSIONS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">bp</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="p">())</span>
+            <span class="ow">and</span> <span class="p">(</span><span class="n">bp</span><span class="o">.</span><span class="n">datatype</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">suffix_is_datatype</span> <span class="ow">or</span> <span class="n">bp</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="n">bp</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="p">(</span><span class="n">bp</span><span class="o">.</span><span class="n">split</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">int</span><span class="p">(</span><span class="n">bp</span><span class="o">.</span><span class="n">split</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">bp</span><span class="o">.</span><span class="n">datatype</span> <span class="o">==</span> <span class="s2">"meg"</span> <span class="ow">and</span> <span class="n">bp</span><span class="o">.</span><span class="n">acquisition</span> <span class="o">==</span> <span class="s2">"crosstalk"</span><span class="p">)</span>
+        <span class="p">]</span>
     <span class="k">return</span> <span class="n">bids_paths</span></div>
 
 
@@ -4087,7 +4123,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-10.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-12.
       <br/>
     
   </p>
