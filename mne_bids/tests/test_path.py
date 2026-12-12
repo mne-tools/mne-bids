@@ -36,6 +36,7 @@ from mne_bids import (
 )
 from mne_bids.config import (
     _BIDS_DATATYPES,
+    ALLOWED_DATATYPE_EXTENSIONS,
     ALLOWED_DATATYPES,
     ALLOWED_FILENAME_SUFFIX,
     ALLOWED_PATH_ENTITIES_SHORT,
@@ -947,6 +948,17 @@ def test_schema_entities_order_and_validation():
         if isinstance(rule, Mapping)
         for suffix in rule.get("suffixes", ())
     } <= set(ALLOWED_FILENAME_SUFFIX)
+    schema_exts = dict()
+    for group in schema.rules.files.raw.values():
+        for rule in group.values():
+            for datatype in rule["datatypes"]:
+                # strip forward slashes: ".ds/" -> ".ds", "/" -> ""
+                exts = {ext.rstrip("/") for ext in rule["extensions"]}
+                schema_exts.setdefault(datatype, set()).update(exts)
+    for datatype, exts in ALLOWED_DATATYPE_EXTENSIONS.items():
+        if datatype in schema_exts and ".*" not in schema_exts[datatype]:
+            assert set(exts) <= schema_exts[datatype], datatype
+    assert set(schema_exts) - set(ALLOWED_DATATYPE_EXTENSIONS) <= {"beh", "micr"}
     long_names = list(ALLOWED_PATH_ENTITIES_SHORT.values())
     assert [k for k in ALLOWED_PATH_ENTITIES_SHORT if k != "split"] == [
         k for k in schema_order if k != "split"
@@ -1889,6 +1901,7 @@ def test_match_basic(bids_root):
     bids_path_01 = BIDSPath(root=bids_root, run="01")
     paths = bids_path_01.match()
     assert [p.extension for p in paths] == [".tsv", ".tsv", ".fif"]
+    assert bids_path_01.match(recordings_only=True) == paths[-1:]
 
     # Check handling of `extension`, part 2: extension specified.
     bids_path_01 = BIDSPath(root=bids_root, run="01", extension=".fif", datatype="meg")
@@ -2188,6 +2201,30 @@ def test_find_matching_paths_mefd(tmp_path):
     for kwargs in (dict(), dict(fnames=fnames)):
         paths = find_matching_paths(tmp_path, datatypes="ieeg", **kwargs)
         assert [path.fpath for path in paths] == [mefd], kwargs
+
+
+def test_find_matching_paths_recordings_only(tmp_path):
+    """Only the first file of each datatype is a recording."""
+    for datatype, names in {
+        "meg": "task-rest_split-01_meg.fif task-rest_split-02_meg.fif "
+        "acq-crosstalk_meg.fif acq-calibration_meg.dat task-rest_meg.json "
+        "task-rest_acq-pre_markers.sqd task-rest_epo.fif",
+        "eeg": "task-rest_eeg.vhdr task-rest_eeg.vmrk task-rest_eeg.eeg "
+        "task-rest_events.tsv",
+        "anat": "T1w.nii.gz",
+        "dwi": "dwi.nii dwi.bval dwi.bvec",
+        "fmap": "phasediff.nii.gz",
+        "func": "task-rest_bold.nii.gz task-rest_events.tsv",
+        "mrs": "svs.nii svs.json",
+        "perf": "asl.nii.gz aslcontext.tsv",
+        "pet": "pet.nii recording-manual_blood.tsv",
+        "motion": "task-rest_tracksys-x_motion.tsv task-rest_tracksys-x_channels.tsv",
+    }.items():
+        files = [tmp_path / "sub-01" / datatype / f"sub-01_{n}" for n in names.split()]
+        paths = find_matching_paths(
+            tmp_path, fnames=[*files, "participants.tsv"], recordings_only=True
+        )
+        assert [p.fpath for p in paths] == files[:1]
 
 
 @pytest.mark.parametrize("check", [False, True])

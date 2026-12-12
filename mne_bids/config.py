@@ -291,34 +291,43 @@ IGNORED_CHANNELS = {
     "Biosemi": ["STI 014"],
 }
 
-allowed_extensions_meg = [".con", ".sqd", ".fif", ".pdf", ".ds"]
-allowed_extensions_eeg = [
+allowed_extensions_meg = (".con", ".sqd", ".fif", ".pdf", ".ds")
+allowed_extensions_eeg = (
     ".vhdr",  # BrainVision, accompanied by .vmrk, .eeg
     ".edf",  # European Data Format
     ".bdf",  # Biosemi
     ".set",  # EEGLAB, potentially accompanied by .fdt
-]
+)
 
-allowed_extensions_emg = [
+allowed_extensions_emg = (
     ".edf",  # European Data Format
     ".bdf",  # Biosemi
-]
+)
 
-allowed_extensions_ieeg = [
+allowed_extensions_ieeg = (
     ".vhdr",  # BrainVision, accompanied by .vmrk, .eeg
     ".edf",  # European Data Format
     ".set",  # EEGLAB, potentially accompanied by .fdt
     ".mefd",  # MEF3: Multiscale Electrophysiology File (directory)
     ".nwb",  # Neurodata without borders
-]
+)
 
-allowed_extensions_nirs = [
+allowed_extensions_nirs = (
     ".snirf",  # SNIRF
-]
+)
 
-allowed_extensions_motion = [
+allowed_extensions_motion = (
     ".tsv",  # Tab-separated values
-]
+)
+
+_nii_exts = (".nii", ".nii.gz")
+allowed_extensions_anat = _nii_exts
+allowed_extensions_dwi = _nii_exts
+allowed_extensions_fmap = _nii_exts
+allowed_extensions_func = _nii_exts
+allowed_extensions_mrs = _nii_exts  # NIfTI-MRS, introduced in BIDS 1.10
+allowed_extensions_perf = _nii_exts
+allowed_extensions_pet = _nii_exts
 
 # allowed extensions (data formats) in BIDS spec
 ALLOWED_DATATYPE_EXTENSIONS = {
@@ -328,6 +337,13 @@ ALLOWED_DATATYPE_EXTENSIONS = {
     "ieeg": allowed_extensions_ieeg,
     "nirs": allowed_extensions_nirs,
     "motion": allowed_extensions_motion,
+    "anat": allowed_extensions_anat,
+    "dwi": allowed_extensions_dwi,
+    "fmap": allowed_extensions_fmap,
+    "func": allowed_extensions_func,
+    "mrs": allowed_extensions_mrs,
+    "perf": allowed_extensions_perf,
+    "pet": allowed_extensions_pet,
 }
 
 # allow additional extensions that are not BIDS
@@ -340,7 +356,7 @@ ALLOWED_INPUT_EXTENSIONS = sorted(
         + allowed_extensions_emg
         + allowed_extensions_ieeg
         + allowed_extensions_nirs
-        + [".lay", ".EEG", ".cnt", ".CNT", ".bin", ".cdt"]
+        + (".lay", ".EEG", ".cnt", ".CNT", ".bin", ".cdt")
     )
 )
 
