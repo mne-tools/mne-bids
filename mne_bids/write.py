@@ -49,6 +49,7 @@ from mne_bids.config import (
     FORMAT_EXTENSIONS,
     IGNORED_CHANNELS,
     MANUFACTURERS,
+    MEG_COIL_MANUFACTURERS,
     ORIENTATION,
     PYBV_VERSION,
     REFERENCES,
@@ -144,6 +145,35 @@ def _should_use_bti_pdf_suffix() -> bool:
 
     _BTI_SUFFIX_CACHE[cache_key] = use_pdf_suffix
     return use_pdf_suffix
+
+
+def _get_meg_manufacturer(info, default):
+    """Infer the manufacturer of a MEG system from its sensor coil types.
+
+    Parameters
+    ----------
+    info : mne.Info
+        The measurement info.
+    default : str
+        The manufacturer inferred from the file extension, returned unless
+        the coil types identify a different system. FIF files can store data
+        from any MEG system (e.g., data converted with MNE-Python).
+
+    Returns
+    -------
+    manufacturer : str
+        The manufacturer.
+    """
+    # the upper 16 bits of a CTF coil type store the compensation grade
+    coil_families = {
+        (ch["coil_type"] & 0xFFFF) // 1000
+        for ch in info["chs"]
+        if ch["kind"] in (FIFF.FIFFV_MEG_CH, FIFF.FIFFV_REF_MEG_CH)
+    }
+    for coil_family, manufacturer in MEG_COIL_MANUFACTURERS.items():
+        if coil_family in coil_families:
+            return manufacturer
+    return default
 
 
 def _channels_tsv(raw, fname, *, convert_fmt, overwrite=False):
@@ -1287,7 +1317,7 @@ def _sidecar_json(
     # Define datatype-specific JSON dictionaries
     ch_info_json_common = [
         ("TaskName", task),
-        ("Manufacturer", manufacturer),
+        ("Manufacturer", _get_meg_manufacturer(raw.info, manufacturer)),
         ("PowerLineFrequency", powerlinefrequency),
         ("SamplingFrequency", sfreq),
         ("SoftwareFilters", "n/a"),
@@ -1944,9 +1974,12 @@ def write_raw_bids(
                    to FIFF.
 
                  * ``mne-bids`` will infer the manufacturer information
-                   from the file extension. If your file format is non-standard
-                   for the manufacturer, please update the manufacturer field
-                   in the sidecars manually.
+                   from the file extension. CTF, KIT/Yokogawa and 4D Magnes
+                   MEG data are also recognized by their sensor coil types
+                   when stored in another format (e.g., FIF). If your file
+                   format is otherwise non-standard for the manufacturer,
+                   please update the manufacturer field in the sidecars
+                   manually.
 
     Parameters
     ----------
