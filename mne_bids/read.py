@@ -16,7 +16,13 @@ from pathlib import Path
 import mne
 import numpy as np
 from mne import events_from_annotations, io, pick_channels_regexp, read_events
-from mne.utils import _validate_type, check_version, get_subjects_dir, logger
+from mne.utils import (
+    _check_option,
+    _validate_type,
+    check_version,
+    get_subjects_dir,
+    logger,
+)
 
 from mne_bids._fileio import _open_lock
 from mne_bids.config import (
@@ -860,14 +866,6 @@ def _make_annotation_kwargs(events_dict, events_fname=None):
     if (durs < 0).any():
         warn("Events contain negative durations; setting them to zero.")
         durs = np.maximum(durs, 0)
-    # e.g. milliseconds: whole numbers much longer than the gaps between events
-    gaps = np.diff(np.unique(ons))
-    if gaps.size and (durs == np.rint(durs)).all():
-        if np.median(durs) > 10 * np.median(gaps):
-            warn(
-                f"Event durations in {events_fname} are whole numbers more than 10 "
-                "times the gaps between onsets; check that they are in seconds."
-            )
 
     extras = None
     extra_columns = list(
@@ -1084,14 +1082,48 @@ def _build_event_annotations(
         return mne.Annotations(**kwargs)
 
 
+def _duration_unit(onset, duration, raw, unit):
+    """Return the unit of events.tsv durations, guessing it if ``unit="auto"``."""
+    # milliseconds: whole numbers much longer than the gaps between events
+    gaps = np.diff(np.unique(onset))
+    ms_like = bool(gaps.size) and (duration == np.rint(duration)).all()
+    ms_like = ms_like and np.median(duration) > 10 * np.median(gaps)
+    if unit == "s" and ms_like:
+        warn(
+            "Event durations are whole numbers more than 10 times the gaps between "
+            "onsets; if they are not in seconds, pass "
+            'overrides=dict(duration_unit="ms" | "samples" | "auto").'
+        )
+    if unit != "auto":
+        return unit
+    # compare with the markers of the recording itself, matched by onset sample
+    sfreq, annot = raw.info["sfreq"], raw.annotations
+    offset = raw.first_time if annot.orig_time is not None else 0
+    native = dict(zip(np.rint((annot.onset - offset) * sfreq), annot.duration))
+    ratios = [
+        du / native[sample]
+        for sample, du in zip(np.rint(onset * sfreq), duration)
+        if du > 0 and native.get(sample, 0) > 0
+    ]
+    for guess, factor in (("ms", 1000.0), ("samples", sfreq)):
+        if ratios and np.isclose(np.median(ratios), factor, rtol=0.01):
+            return guess
+    return "ms" if ms_like else "s"
+
+
 def _handle_events_reading(
-    events_fname, raw, *, bids_root=None, events_json_fname=None
+    events_fname, raw, *, bids_root=None, events_json_fname=None, duration_unit="s"
 ):
     """Read associated events.tsv and convert valid events to annotations on Raw."""
     events_dict = _from_tsv(events_fname)
     annotations_info, filtered_events_dict = _make_annotation_kwargs(
         events_dict, events_fname
     )
+    unit = _duration_unit(
+        annotations_info["onset"], annotations_info["duration"], raw, duration_unit
+    )
+    factor = {"s": 1.0, "ms": 1000.0, "samples": raw.info["sfreq"]}[unit]
+    annotations_info["duration"] = annotations_info["duration"] / factor
     event_id = annotations_info["event_id"]
 
     # Add events as Annotations, but keep essential Annotations present in raw file
@@ -1380,6 +1412,7 @@ def read_raw_bids(
     *,
     return_event_dict=False,
     on_ch_mismatch="raise",
+    overrides=None,
     verbose=None,
 ):
     """Read BIDS compatible data.
@@ -1429,6 +1462,13 @@ def read_raw_bids(
         mismatch and obey the same setting: ``'rename'`` deduplicates the names
         with ``-0/-1/...`` suffixes, ``'warn'`` skips channels.tsv metadata,
         and ``'raise'``/``'reorder'`` raise.
+    overrides : dict | None
+        Fixes for datasets that do not follow BIDS. ``duration_unit`` sets the
+        unit of the ``duration`` column of ``events.tsv``: ``"s"`` (default, as
+        BIDS requires), ``"ms"``, ``"samples"``, or ``"auto"`` to guess it from
+        the markers in the recording file and the gaps between events.
+
+        .. versionadded:: 0.22
     %(verbose)s
 
     Returns
@@ -1455,6 +1495,10 @@ def read_raw_bids(
         If channels.tsv and the raw file have a channel-name mismatch
         and ``on_ch_mismatch`` is 'raise'.
     """
+    overrides = dict() if overrides is None else overrides
+    for key, val in overrides.items():
+        _check_option("overrides key", key, ("duration_unit",))
+        _check_option("duration_unit", val, ("s", "ms", "samples", "auto"))
     if not isinstance(bids_path, BIDSPath):
         if isinstance(bids_path, str | os.PathLike):
             bids_path = get_bids_path_from_fname(bids_path, check=False)
@@ -1618,6 +1662,7 @@ def read_raw_bids(
             raw,
             bids_root=bids_root,
             events_json_fname=events_json_fname,
+            duration_unit=overrides.get("duration_unit", "s"),
         )
 
     raw = _attach_sidecars(raw, bids_path, on_ch_mismatch=on_ch_mismatch)

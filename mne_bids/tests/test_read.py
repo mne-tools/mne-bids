@@ -3059,16 +3059,29 @@ def test_malformed_events_tsv(tmp_path, col):
     assert list(kw["duration"]) == [0.0] and kw["extras"] == [{f"events_{col}": "left"}]
 
 
-@pytest.mark.parametrize(
-    "durations, warns", [(("16", "17", "16"), True), (("0.016", "1", "0"), False)]
-)
-def test_events_duration_units(tmp_path, durations, warns):
-    """Whole-number durations far longer than the onset gaps are flagged (gh-1727)."""
+def test_events_duration_unit(tmp_path):
+    """Durations in ms or samples are flagged, guessed and converted (gh-1727)."""
+    raw = mne.io.RawArray(np.zeros((1, 20000)), mne.create_info(1, 500.0, "eeg"))
     fname = tmp_path / "events.tsv"
-    rows = [f"{0.15 * i}\t{du}\tgo" for i, du in enumerate(durations)]
-    fname.write_text("onset\tduration\ttrial_type\n" + "\n".join(rows) + "\n")
-    with pytest.warns(RuntimeWarning, match="in seconds") if warns else nullcontext():
-        events_file_to_annotation_kwargs(fname)
+
+    def read(durations, unit, markers=None):
+        rows = "".join(f"{0.15 * i}\t{du}\tgo\n" for i, du in enumerate(durations))
+        fname.write_text("onset\tduration\ttrial_type\n" + rows)
+        raw.set_annotations(markers)
+        raw_out = _handle_events_reading(fname, raw, duration_unit=unit)[0]
+        return raw_out.annotations.duration
+
+    ms = [16, 17, 16]
+    with pytest.warns(RuntimeWarning, match="duration_unit"):
+        assert_almost_equal(read(ms, "s"), ms)
+    for unit in ("ms", "auto"):
+        assert_almost_equal(read(ms, unit), [0.016, 0.017, 0.016])
+    one_sample = mne.Annotations([0, 0.15, 0.3], [0.002] * 3, "marker")
+    for unit, markers in (("samples", None), ("auto", one_sample)):
+        assert_almost_equal(read([1, 1, 1], unit, markers), [0.002] * 3)
+    assert_almost_equal(read([1, 1, 1], "auto"), [1, 1, 1])  # nothing to go on
+    with pytest.raises(ValueError, match="duration_unit"):
+        read_raw_bids(BIDSPath(subject="01", root=tmp_path), overrides=dict(unit="ms"))
 
 
 def test_reserved_events_columns_keep_hed_and_existing_columns(tmp_path):
