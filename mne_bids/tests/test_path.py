@@ -1428,6 +1428,27 @@ def test_find_matching_sidecar_at_root(tmp_path, path_counter, fast_sidecar):
     assert path_counter.count == 2
 
 
+@pytest.mark.parametrize("remote", [False, True])
+def test_path_subclass_root(remote):
+    """Test that a Path subclass root (e.g., upath.UPath for hf:// or s3://) is kept."""
+    if remote:
+        root = pytest.importorskip("upath").UPath("memory://ds")
+    else:
+
+        class SubPath(type(Path())):
+            pass
+
+        root = SubPath("/ds")
+    rec = "sub-01/eeg/sub-01_task-rest_eeg.vhdr"
+    sidecars = ["task-rest_eeg.json", "sub-01/eeg/sub-01_task-rest_eeg.json"]
+    (bp,) = find_matching_paths(root, fnames=[rec, *sidecars], recordings_only=True)
+    assert type(bp.root) is type(root)
+    assert bp.fpath == root / rec and type(bp.fpath) is type(root)
+    assert get_bids_path_from_fname(root / rec).root == root
+    urls = [f"{root}/{fname}" for fname in sidecars]
+    assert bp.find_matching_sidecar(extension=".json", candidates=urls) == urls[1]
+
+
 def test_bids_path_inference(bids_root):
     """Test usage of BIDSPath object and fpath."""
     # without providing all the entities, ambiguous when trying

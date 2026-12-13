@@ -70,6 +70,11 @@ _DATATYPE_LIST = (  # must be alphabetical
 )
 
 
+def _as_path(path):
+    """Return a Path, keeping Path subclasses such as ``upath.UPath`` (remote paths)."""
+    return path if isinstance(path, Path) else Path(path)
+
+
 def _find_empty_room_candidates(bids_path):
     """Get matching empty-room file for an MEG recording."""
     # Check whether we have a BIDS root.
@@ -542,15 +547,15 @@ class BIDSPath:
         """
         # Create the data path based on the available entities:
         # root, subject, session, and datatype
-        data_path = "" if self.root is None else self.root
+        parts = []
         if self.subject is not None:
-            data_path = op.join(data_path, f"sub-{self.subject}")
+            parts.append(f"sub-{self.subject}")
         if self.session is not None:
-            data_path = op.join(data_path, f"ses-{self.session}")
+            parts.append(f"ses-{self.session}")
         # datatype will allow 'meg', 'eeg', 'ieeg', 'anat'
         if self.datatype is not None:
-            data_path = op.join(data_path, self.datatype)
-        return Path(data_path)
+            parts.append(self.datatype)
+        return (Path() if self.root is None else self.root).joinpath(*parts)
 
     @property
     def subject(self) -> str | None:
@@ -934,9 +939,9 @@ class BIDSPath:
         # account for MEG data that are directory-based
         # else, all other file paths attempt to match
         if self.suffix == "meg" and self.extension == ".ds":
-            bids_fpath = op.join(data_path, self.basename)
+            bids_fpath = data_path / self.basename
         elif self.suffix == "meg" and self.extension == ".pdf":
-            bids_fpath = op.join(data_path, self.basename)
+            bids_fpath = data_path / self.basename
             legacy_dir = op.join(data_path, op.splitext(self.basename)[0])
             if not op.exists(bids_fpath) and op.isdir(legacy_dir):
                 bids_fpath = legacy_dir
@@ -975,7 +980,7 @@ class BIDSPath:
 
                 # found no matching paths
                 if not matching_paths:
-                    bids_fpath = op.join(data_path, self.basename)
+                    bids_fpath = data_path / self.basename
                 # if paths still cannot be resolved, then there is an error
                 elif len(matching_paths) > 1:
                     matching_paths_str = "\n".join(sorted(matching_paths))
@@ -995,9 +1000,9 @@ class BIDSPath:
                     bids_fpath = matching_paths[0]
 
             else:
-                bids_fpath = op.join(data_path, self.basename)
+                bids_fpath = data_path / self.basename
 
-        bids_fpath = Path(bids_fpath)
+        bids_fpath = _as_path(bids_fpath)
         return bids_fpath
 
     def update(self, *, check=None, **kwargs):
@@ -1124,7 +1129,7 @@ class BIDSPath:
 
             # set entity value, ensuring `root` is a Path
             if val is not None and key == "root":
-                val = Path(val).expanduser()
+                val = _as_path(val).expanduser()
             old_kwargs[key] = getattr(self, f"_{key}", None)
             setattr(self, f"_{key}", val)
 
@@ -2004,7 +2009,7 @@ def get_bids_path_from_fname(fname, check=True, *, verbose=None):
     bids_path : BIDSPath
         The BIDSPath object.
     """
-    fpath = Path(fname)
+    fpath = _as_path(fname)
     bids_path = BIDSPath(**_parse_bids_fname(fpath), check=check)
     if verbose:
         logger.info(f"From {fpath}, formed a BIDSPath: {bids_path}.")
@@ -2262,7 +2267,7 @@ def _find_matching_sidecar(
         raise ValueError(
             "The root of the BIDSPath must be set to find a matching sidecar file."
         )
-    bids_root = Path(bids_path.root)
+    bids_root = bids_path.root
 
     if inherit or candidates is not None:
         sidecars = _find_inherited_sidecars(
@@ -2420,9 +2425,9 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
     if not extension.startswith("."):
         extension = f".{extension}"
     tail = f"{suffix}{extension}"
-    root = Path(bids_path.root)
+    root = bids_path.root
     levels = [root]
-    for part in bids_path.directory.relative_to(root).parts:
+    for part in bids_path.directory.parts[len(root.parts) :]:
         levels.append(levels[-1] / part)
     if candidates is None:
         candidates = [
@@ -2435,7 +2440,8 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
     for fname in candidates:
         if not os.fspath(fname).endswith(tail):
             continue
-        path = Path(fname)
+        # a URL keeps its scheme with a remote root (e.g., upath.UPath)
+        path = type(root)(fname) if "://" in str(fname) else Path(fname)
         if (
             not path.is_absolute()
             and "://" not in str(fname)
@@ -3126,7 +3132,8 @@ def _filter_fnames(fnames, *, suffix=None, extension=None, **entities):
     regexp = leading_path_str + entities_str + suffix_str + ext_str
 
     # Convert to str so we can apply the regexp ...
-    fnames = [str(f) for f in fnames]
+    paths = {str(f): f for f in fnames}
+    fnames = list(paths)
 
     # The regexp ends with the extension alternatives followed by ``$``, so
     # every name it can match ends with one of their literal tails. Rejecting
@@ -3140,9 +3147,8 @@ def _filter_fnames(fnames, *, suffix=None, extension=None, **entities):
     # https://stackoverflow.com/a/51246151/1944216
     fnames_filtered = sorted(filter(re.compile(regexp).match, fnames))
 
-    # ... and return Paths.
-    fnames_filtered = [Path(f) for f in fnames_filtered]
-    return fnames_filtered
+    # ... and return Paths (keeping Path subclasses such as UPath)
+    return [_as_path(paths[f]) for f in fnames_filtered]
 
 
 _FIND_KEYWORD_ENTITIES = tuple(
@@ -3380,7 +3386,7 @@ def _return_root_paths(
         All files + .ds paths in ``root``, filtered according to the function
         parameters.
     """
-    root = Path(root)  # if root is str
+    root = _as_path(root)  # if root is str
     datatypes = None if datatype is None else _ensure_tuple(datatype)
     # Start from the subject (and session) directory when they are known
     start = ()
@@ -3493,7 +3499,7 @@ def _fnames_to_bidspaths(fnames, root, check=False):
     """
     bids_paths = []
     for fname in fnames:
-        fpath = Path(fname)
+        fpath = _as_path(fname)
         try:
             # the names come from a directory listing, so the files are known to exist
             kwargs = _parse_bids_fname(fpath, assume_exists=True)
