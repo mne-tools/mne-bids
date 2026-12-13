@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from mne.datasets import testing
-from mne.io import anonymize_info, read_raw_edf
+from mne.io import anonymize_info, read_raw_bdf, read_raw_edf
 from mne.io.constants import FIFF
 from mne.io.kit.kit import get_kit_info
 from mne.utils import check_version
@@ -3589,6 +3589,51 @@ def test_anonymize_and_convert_to_edf(tmp_path):
     )
     scans = _from_tsv(bids_output_path.fpath)
     assert bids_read.info["meas_date"] == datetime.fromisoformat(scans["acq_time"][0])
+
+
+@pytest.mark.parametrize("fmt", ["EDF", "BDF"])
+@pytest.mark.parametrize(
+    "sex_mne, sex_bids, sex_file",
+    [(0, "n/a", 0), (1, "M", 1), (2, "F", 2), (3, "O", 0)],
+)
+def test_write_edf_bdf_sex(tmp_path, fmt, sex_mne, sex_bids, sex_file):
+    """Test writing subject sex when converting to EDF/BDF.
+
+    EDF/BDF cannot represent sex "other", so it must be omitted from the data
+    file while participants.tsv remains the source of truth.
+    """
+    bids_root = tmp_path / "bids"
+    bids_path = _bids_path.copy().update(root=bids_root, datatype="eeg")
+    info = mne.create_info(["ch1", "ch2"], 256.0, "eeg")
+    rng = np.random.default_rng(0)
+    raw = mne.io.RawArray(rng.standard_normal((2, 2560)) * 1e-5, info, verbose=False)
+    raw.set_meas_date(datetime(2020, 1, 1, tzinfo=UTC))
+    raw.info["line_freq"] = 60
+    raw.info["subject_info"] = {"his_id": subject_id, "sex": sex_mne}
+
+    bids_output_path = write_raw_bids(
+        raw,
+        bids_path,
+        format=fmt,
+        allow_preload=True,
+        overwrite=True,
+        verbose=False,
+    )
+
+    # the original raw object must be left untouched
+    assert raw.info["subject_info"]["sex"] == sex_mne
+
+    # the data file only contains sex if the format can represent it; an
+    # omitted sex is read back as 0 (unknown)
+    reader = read_raw_edf if fmt == "EDF" else read_raw_bdf
+    file_subject_info = reader(bids_output_path.fpath).info["subject_info"]
+    assert file_subject_info["sex"] == sex_file
+
+    # participants.tsv is the source of truth and is used when reading
+    participants = _from_tsv(bids_root / "participants.tsv")
+    assert participants["sex"] == [sex_bids]
+    raw_read = read_raw_bids(bids_output_path, verbose=False)
+    assert raw_read.info["subject_info"]["sex"] == sex_mne
 
 
 @pytest.mark.parametrize("dir_name, fmt, fname, reader", test_converteeg_data)
