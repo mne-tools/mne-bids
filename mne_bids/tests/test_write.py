@@ -2211,6 +2211,14 @@ def test_write_anat(_bids_validate, tmp_path):
     # Validate that files are as expected
     _check_anat_json(bids_path)
 
+    # The image is listed once in scans.tsv, next to the MEG run (gh-853)
+    write_anat(t1w_mgh, **kwargs)  # rewriting must not duplicate the row
+    scans_tsv = _from_tsv(bids_root / "sub-01" / "ses-01" / "sub-01_ses-01_scans.tsv")
+    anat_fname = "anat/sub-01_ses-01_acq-01_T1w.nii.gz"
+    assert scans_tsv["filename"].count(anat_fname) == 1
+    assert len(scans_tsv["filename"]) == 2
+    assert scans_tsv["acq_time"][scans_tsv["filename"].index(anat_fname)] == "n/a"
+
     # Now try some anat writing that will fail
     # if deface is true but no landmarks provided, error should raise
     with pytest.raises(ValueError, match="must be provided to deface"):
@@ -2232,7 +2240,10 @@ def test_write_anat(_bids_validate, tmp_path):
 
     # Return without writing sidecar
     sh.rmtree(anat_dir)
-    write_anat(t1w_mgh, bids_path=bids_path)
+    # the image is still listed in scans.tsv
+    with pytest.raises(FileExistsError, match="already exists in the scans list"):
+        write_anat(t1w_mgh, bids_path=bids_path)
+    write_anat(t1w_mgh, bids_path=bids_path, overwrite=True)
     # Assert that we truly cannot find a sidecar
     with pytest.raises(RuntimeError, match="Did not find any"):
         _find_matching_sidecar(bids_path, suffix="T1w", extension=".json")

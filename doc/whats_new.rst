@@ -47,6 +47,7 @@ Detailed list of changes
 ^^^^^^^^^^^^
 
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
+- :func:`mne_bids.write_anat` now adds the anatomical image to ``scans.tsv``, like :func:`mne_bids.write_raw_bids` does for recordings, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^

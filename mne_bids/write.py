@@ -938,8 +938,9 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
 
     Parameters
     ----------
-    raw : mne.io.Raw
-        The data as MNE-Python Raw object.
+    raw : mne.io.Raw | None
+        The data as MNE-Python Raw object. If ``None`` (e.g., for anatomical
+        images), ``acq_time`` is ``"n/a"``.
     raw_fname : str | mne_bids.BIDSPath
         Relative path to the raw data file.
     fname : str
@@ -954,7 +955,7 @@ def _scans_tsv(raw, raw_fname, fname, keep_source, overwrite=False):
 
     """
     # get measurement date in UTC from the data info
-    meas_date = raw.info["meas_date"]
+    meas_date = None if raw is None else raw.info["meas_date"]
     if meas_date is None:
         acq_time = "n/a"
     elif isinstance(meas_date, datetime):
@@ -3229,6 +3230,22 @@ def write_anat(
             )
 
     nib.save(image_nii, bids_path.fpath)
+
+    # write to the scans.tsv file the output file written
+    scans_path = BIDSPath(
+        subject=bids_path.subject,
+        session=bids_path.session,
+        suffix="scans",
+        extension=".tsv",
+        root=bids_path.root,
+    )
+    _scans_tsv(
+        None,
+        raw_fname=op.join(bids_path.datatype, bids_path.basename),
+        fname=scans_path.fpath,
+        keep_source=False,
+        overwrite=overwrite,
+    )
 
     return bids_path
 

@@ -607,7 +607,9 @@ def test_get_head_mri_trans(tmp_path):
     bad_landmarks = get_anat_landmarks(
         t1w_mgh, raw.info, trans, "sample", op.join(data_path, "subjects")
     )
-    write_anat(t1w_mgh, bids_path=t1w_bids_path, landmarks=bad_landmarks)
+    write_anat(
+        t1w_mgh, bids_path=t1w_bids_path, landmarks=bad_landmarks, overwrite=True
+    )
     with pytest.raises(RuntimeError, match="AnatomicalLandmarkCoordinates"):
         estimated_trans = get_head_mri_trans(
             bids_path=t1w_bids_path, fs_subject="sample", fs_subjects_dir=subjects_dir
