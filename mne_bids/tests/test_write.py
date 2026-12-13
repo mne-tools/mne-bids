@@ -3272,7 +3272,6 @@ def test_anonymize(
         bids_path.update(task="noise", session=raw_date, suffix="meg", datatype="meg")
         write_kw.update(empty_room=None)
     elif dir_name == "Brainvision":  # pretend it's EMG data
-        pytest.importorskip("mne", minversion="1.10.2", reason="BDF export")
         raw.set_channel_types({ch: "emg" for ch in raw.ch_names})
         raw.set_montage(None)
         bids_path.update(task="task", suffix="emg", datatype="emg")
@@ -3430,7 +3429,6 @@ def test_sidecar_encoding(_bids_validate, tmp_path):
 @testing.requires_testing_data
 def test_emg_errors_and_warnings(tmp_path):
     """Test EMG-specific error/warning raising."""
-    pytest.importorskip("mne", minversion="1.10.2", reason="BDF export")
     bids_root = tmp_path / "EMG_errors"
     raw_fname = data_path / "Brainvision" / "test_NO.vhdr"
     bids_path = _bids_path.copy().update(root=bids_root, datatype="emg")
@@ -3455,7 +3453,6 @@ def test_emg_errors_and_warnings(tmp_path):
 @testing.requires_testing_data
 def test_convert_emg_formats(tmp_path, dir_name, fmt, fname, reader):
     """Test EDF ←→ BDF conversion of EMG datasets."""
-    pytest.importorskip("mne", minversion="1.10.2", reason="BDF export")
     bids_root = tmp_path / fmt
     raw_fname = data_path / dir_name / fname
     bids_path = _bids_path.copy().update(root=bids_root, datatype="emg")
@@ -3918,8 +3915,6 @@ def test_preload_errors(tmp_path):
 )
 def test_preload(_bids_validate, tmp_path, fmt, ch_type):
     """Test writing custom preloaded raw objects."""
-    if ch_type == "emg":
-        pytest.importorskip("mne", minversion="1.10.2", reason="BDF export")
     bids_root = tmp_path / "bids"
     bids_path = _bids_path.copy().update(root=bids_root)
     sfreq = 1024.0
@@ -4374,9 +4369,6 @@ def test_write_evt_metadata(_bids_validate, tmp_path):
 @testing.requires_testing_data
 def test_write_annotation_extras(_bids_validate, tmp_path):
     """Ensure annotation extras are written to events files."""
-    if not check_version("mne", "1.10"):
-        pytest.skip("Annotations extras requires MNE-Python >= 1.10")
-
     bids_root = tmp_path / "bids"
     raw_fname = data_path / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
     raw = _read_raw_fif(raw_fname)
@@ -4428,51 +4420,6 @@ def test_write_annotation_extras(_bids_validate, tmp_path):
     assert [extra["C"] for extra in extras] == list(map(float, events_tsv["C"]))
 
 
-# XXX: Remove once MNE-Python <1.9 is no longer supported
-@testing.requires_testing_data
-def test_write_bids_with_age_weight_info(tmp_path, monkeypatch):
-    """Test writing participant.tsv when using np.arrays for weight and height."""
-    bids_root = tmp_path / "bids"
-    raw_fname = data_path / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
-    raw = _read_raw_fif(raw_fname)
-    # disable MNE-Python 1.9+ validation for the duration of this test
-    if "subject_info" in getattr(mne.Info, "_attributes", {}):
-        monkeypatch.setitem(
-            mne.Info._attributes,
-            "subject_info",
-            lambda val, **kwargs: val,
-        )
-    raw.info["subject_info"] = {
-        "weight": np.array([75.0]),
-        "height": np.array([180.0]),
-    }
-
-    bids_path = _bids_path.copy().update(root=bids_root, datatype="meg", run=1)
-    write_raw_bids(raw, bids_path=bids_path)
-    bids_path = _bids_path.copy().update(root=bids_root, datatype="meg", run=2)
-    write_raw_bids(raw, bids_path=bids_path)
-
-    # Test that we get a value error when we have more than one item
-    raw.info["subject_info"] = {
-        "weight": np.array([75.0, 10.2]),
-        "height": np.array([180.0]),
-    }
-
-    bids_path = _bids_path.copy().update(root=bids_root, datatype="meg", run=3)
-    assert_array_equal(raw.info["subject_info"]["weight"], [75.0, 10.2])
-    with pytest.raises(ValueError, match="more than one element"):
-        write_raw_bids(raw, bids_path=bids_path)
-
-    # Test that scalar data is handled correctly
-    raw.info["subject_info"] = {
-        "weight": 75.0,
-        "height": np.array([180.0]),
-    }
-
-    bids_path = _bids_path.copy().update(root=bids_root, datatype="meg", run=3)
-    write_raw_bids(raw, bids_path=bids_path)
-
-
 @pytest.mark.slow  # ~17s on macOS Intel CI
 @pytest.mark.filterwarnings(
     "ignore:No events found or provided:RuntimeWarning",
@@ -4514,7 +4461,6 @@ def test_parallel_write_many_subjects(tmp_path):
 def test_write_hed_annotations(tmp_path, _bids_validate):
     """HEDAnnotations write to the events.json sidecar, round-trip, and validate."""
     pytest.importorskip("hed", minversion="1.0.0")
-    pytest.importorskip("mne", minversion="1.12")
     from hed.tools.bids.bids_dataset import BidsDataset
 
     bids_root = tmp_path / "bids"
@@ -4599,21 +4545,19 @@ def test_reader_for_raw_ambiguous_extension():
     assert reader[".cnt"] is io.read_raw_cnt
 
     # ... while an ANT Neuro ``.cnt`` recording must use ``read_raw_ant``.
-    if hasattr(io, "read_raw_ant"):
+    class RawANT:
+        pass
 
-        class RawANT:
-            pass
+    assert _reader_for_raw(RawANT(), ".cnt") is io.read_raw_ant
+    assert _reader_for_raw(RawANT(), ".cnt") is not reader[".cnt"]
 
-        assert _reader_for_raw(RawANT(), ".cnt") is io.read_raw_ant
-        assert _reader_for_raw(RawANT(), ".cnt") is not reader[".cnt"]
-
-        # The extension-based reader would be passed ``read_raw_ant``'s init
-        # kwargs (which use ``fname``) and reject them: this is the original
-        # ``TypeError`` reported in gh-1500.
-        ant_params = inspect.signature(io.read_raw_ant).parameters
-        cnt_params = inspect.signature(reader[".cnt"]).parameters
-        assert "fname" in ant_params
-        assert "fname" not in cnt_params
+    # The extension-based reader would be passed ``read_raw_ant``'s init
+    # kwargs (which use ``fname``) and reject them: this is the original
+    # ``TypeError`` reported in gh-1500.
+    ant_params = inspect.signature(io.read_raw_ant).parameters
+    cnt_params = inspect.signature(reader[".cnt"]).parameters
+    assert "fname" in ant_params
+    assert "fname" not in cnt_params
 
 
 @testing.requires_testing_data

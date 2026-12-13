@@ -16,7 +16,7 @@ from pathlib import Path
 import mne
 import numpy as np
 from mne import events_from_annotations, io, pick_channels_regexp, read_events
-from mne.utils import _validate_type, check_version, get_subjects_dir, logger
+from mne.utils import _validate_type, get_subjects_dir, logger
 
 from mne_bids._fileio import _open_lock
 from mne_bids.config import (
@@ -100,13 +100,6 @@ def _read_raw(
         ".cdt",
         ".mefd",
     ]:
-        # MEF3 directory-based format requires MNE >= 1.12.
-        if ext == ".mefd" and ext not in reader:
-            raise ValueError(
-                f'Got "{ext}" as extension. MEF3 support requires '
-                f"MNE-Python >= 1.12. Please upgrade MNE-Python to use "
-                f"this format."
-            )
         raw_path = Path(raw_path)
         raw = reader[ext](raw_path, verbose=verbose, **kwargs)
 
@@ -1031,12 +1024,8 @@ def _build_event_annotations(
         description=annotations_info["description"],
     )
 
-    # HED path: only when MNE >=1.12 and every row has a usable HED string.
-    if (
-        hed_strings is not None
-        and all(s and s != "n/a" for s in hed_strings)
-        and check_version("mne", min_version="1.12")
-    ):
+    # HED path: only when every row has a usable HED string.
+    if hed_strings is not None and all(s and s != "n/a" for s in hed_strings):
         hed_kwargs = dict(**kwargs, hed_string=hed_strings, extras=extras)
         hed_version = _read_hed_version(bids_root)
         if hed_version is not None:
@@ -1051,29 +1040,17 @@ def _build_event_annotations(
                 "Falling back to regular Annotations (HED strings preserved in "
                 "extras)."
             )
-    elif hed_strings is not None and check_version("mne", min_version="1.12"):
-        # HED detected and MNE supports HEDAnnotations, but some rows are ``n/a``.
-        # Actionable: fill in the missing HED strings. On MNE <1.12 we skip the
-        # warning because it would fire on every read without a path forward.
+    elif hed_strings is not None:
+        # HED detected, but some rows are ``n/a``.
+        # Actionable: fill in the missing HED strings.
         warn(
             "HED annotations were detected but HEDAnnotations could not be used "
             "because some event rows have 'n/a' HED strings. Falling back to "
             "regular Annotations (HED strings preserved in extras)."
         )
 
-    # Plain Annotations fallback. The ``extras`` kwarg was added in MNE 1.10;
-    # older versions raise TypeError, so degrade gracefully with a warning.
-    try:
-        return mne.Annotations(**kwargs, extras=extras)
-    except TypeError:
-        if extras:
-            warn(
-                "The version of MNE-Python you are using (<1.10) does "
-                "not support the extras argument in mne.Annotations. "
-                f"The extra column(s) {list(extras[0].keys())} will be "
-                "ignored."
-            )
-        return mne.Annotations(**kwargs)
+    # Plain Annotations fallback.
+    return mne.Annotations(**kwargs, extras=extras)
 
 
 def _handle_events_reading(
