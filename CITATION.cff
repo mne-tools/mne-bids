@@ -253,6 +253,11 @@ authors:
       family-names: Jas
       affiliation: 'Athinoula A. Martinos Center for Biomedical Imaging, Massachusetts General Hospital, Charlestown, MA, USA'
       orcid: 'https://orcid.org/0000-0002-3199-9027'
+    - given-names: Daniel
+      family-names: Brady
+      affiliation: 'Research Software Engineering, School of Computer Science, University of Sheffield, Sheffield, UK'
+      orcid: 'https://orcid.org/0000-0003-4671-0676'
+
 type: software
 repository-code: 'https://github.com/mne-tools/mne-bids'
 license: BSD-3-Clause
