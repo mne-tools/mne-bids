@@ -2472,8 +2472,10 @@ def test_find_empty_room_basic(tmp_path):
     for use_sidecar_only in [True, False]:  # same result either way
         path = bids_path.find_empty_room(use_sidecar_only=use_sidecar_only)
         assert path == er_associated_bids_path
-    candidates = bids_path.get_empty_room_candidates()
+    candidates = bids_path.find_empty_room_candidates()
     assert len(candidates) == 2
+    with pytest.warns(FutureWarning, match="find_empty_room_candidates"):
+        assert bids_path.get_empty_room_candidates() == candidates
 
     # Should only work for MEG
     with pytest.raises(ValueError, match="only supported for MEG"):
@@ -2488,7 +2490,7 @@ def test_find_empty_room_basic(tmp_path):
     # retrieve the empty-room recording closer in time
     write_raw_bids(raw, bids_path=bids_path, empty_room=None, overwrite=True)
     path = bids_path.find_empty_room()
-    candidates = bids_path.get_empty_room_candidates()
+    candidates = bids_path.find_empty_room_candidates()
     assert path == er_matching_date_bids_path
     assert er_matching_date_bids_path in candidates
 

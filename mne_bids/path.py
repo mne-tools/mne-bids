@@ -22,7 +22,7 @@ from pathlib import Path
 from textwrap import indent
 
 import numpy as np
-from mne.utils import _check_fname, _validate_type, logger, verbose
+from mne.utils import _check_fname, _validate_type, deprecated, logger, verbose
 
 from mne_bids._fileio import _open_lock
 from mne_bids.config import (
@@ -1353,8 +1353,8 @@ class BIDSPath:
 
         return er_bids_path
 
-    def get_empty_room_candidates(self):
-        """Get the list of empty-room candidates for the given file.
+    def find_empty_room_candidates(self):
+        """Find the empty-room candidates for the given file.
 
         Returns
         -------
@@ -1364,9 +1364,24 @@ class BIDSPath:
 
         Notes
         -----
-        .. versionadded:: 0.12.0
+        .. versionadded:: 0.22
+           Renamed from ``get_empty_room_candidates``.
         """
         return _find_empty_room_candidates(self)
+
+    @deprecated(
+        "It will be removed in 0.23, use BIDSPath.find_empty_room_candidates instead"
+    )
+    def get_empty_room_candidates(self):
+        """Get the list of empty-room candidates for the given file.
+
+        Returns
+        -------
+        candidates : list of BIDSPath
+            The candidate files that will be checked if the sidecar does not
+            contain an "AssociatedEmptyRoom" entry.
+        """
+        return self.find_empty_room_candidates()
 
     def find_matching_sidecar(
         self,

@@ -36,7 +36,7 @@ Detailed list of changes
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- None yet
+- :meth:`mne_bids.BIDSPath.get_empty_room_candidates` is deprecated in favor of :meth:`mne_bids.BIDSPath.find_empty_room_candidates`, matching the other ``find_*`` methods that return paths, and will be removed in 0.23, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
