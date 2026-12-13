@@ -229,10 +229,12 @@ def _get_readers(name):
     import mne
     from mne import io
 
+    # hasattr for readers that need a newer MNE than we require.
     # mne.read_epochs is not in mne.io.
     return {
         key: getattr(io, func, None) or getattr(mne, func)
         for key, func in _LAZY_READERS[name].items()
+        if hasattr(io, func) or hasattr(mne, func)
     }
 
 
