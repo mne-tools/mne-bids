@@ -51,6 +51,6 @@ Detailed list of changes
 ⚕️ Code health
 ^^^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.inspect_dataset` and :func:`mne_bids.anonymize_dataset` now find the recordings with ``recordings_only`` of :func:`mne_bids.find_matching_paths`, so :func:`mne_bids.inspect_dataset` no longer opens the ``split-02`` and later parts of a split recording on their own, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 :doc:`Find out what was new in previous releases <whats_new_previous_releases>`

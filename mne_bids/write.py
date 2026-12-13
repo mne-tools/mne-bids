@@ -32,6 +32,7 @@ from mne.utils import (
 from mne_bids import (
     BIDSPath,
     __version__,
+    find_matching_paths,
     get_anonymization_daysback,
     get_bids_path_from_fname,
     read_raw_bids,
@@ -3701,9 +3702,6 @@ def anonymize_dataset(
 
     allowed_datatypes = ("meg", "eeg", "ieeg", "anat")
     allowed_suffixes = ("meg", "eeg", "ieeg", "T1w", "FLASH")
-    allowed_extensions = []
-    for v in ALLOWED_DATATYPE_EXTENSIONS.values():
-        allowed_extensions.extend(v)
 
     if isinstance(datatypes, str):
         requested_datatypes = [datatypes]
@@ -3718,18 +3716,16 @@ def anonymize_dataset(
     del datatype, datatypes
 
     # Assemble list of candidate files for conversion
-    matches = bids_root_in.glob("sub-*/**/sub-*.*")
-    bids_paths_in = []
-    for f in matches:
-        bids_path = get_bids_path_from_fname(f, verbose="error")
-        if bids_path.datatype in requested_datatypes and (
-            (
-                bids_path.suffix in allowed_suffixes
-                and bids_path.extension in allowed_extensions
-            )
-            or (_check_finecal_path(bids_path) or _check_crosstalk_path(bids_path))
-        ):
-            bids_paths_in.append(bids_path)
+    kwargs = dict(root=bids_root_in, datatypes=requested_datatypes, ignore_nosub=True)
+    bids_paths_in = [
+        bp
+        for bp in find_matching_paths(**kwargs, recordings_only=True)
+        if bp.suffix in allowed_suffixes
+    ] + [
+        bp
+        for bp in find_matching_paths(**kwargs)
+        if _check_finecal_path(bp) or _check_crosstalk_path(bp)
+    ]
 
     # Ensure we convert empty-room recordings first, as we'll want to pass
     # their anonymized path when writing the associated experimental recordings
