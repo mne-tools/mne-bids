@@ -2009,7 +2009,7 @@ def get_bids_path_from_fname(fname, check=True, *, verbose=None):
     bids_path : BIDSPath
         The BIDSPath object.
     """
-    fpath = _as_path(fname)
+    fpath = Path(fname)
     bids_path = BIDSPath(**_parse_bids_fname(fpath), check=check)
     if verbose:
         logger.info(f"From {fpath}, formed a BIDSPath: {bids_path}.")
@@ -2267,7 +2267,7 @@ def _find_matching_sidecar(
         raise ValueError(
             "The root of the BIDSPath must be set to find a matching sidecar file."
         )
-    bids_root = bids_path.root
+    bids_root = Path(bids_path.root)
 
     if inherit or candidates is not None:
         sidecars = _find_inherited_sidecars(
@@ -2427,7 +2427,7 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
     tail = f"{suffix}{extension}"
     root = bids_path.root
     levels = [root]
-    for part in bids_path.directory.parts[len(root.parts) :]:
+    for part in bids_path.directory.relative_to(root).parts:
         levels.append(levels[-1] / part)
     if candidates is None:
         candidates = [
@@ -2440,8 +2440,7 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
     for fname in candidates:
         if not os.fspath(fname).endswith(tail):
             continue
-        # a URL keeps its scheme with a remote root (e.g., upath.UPath)
-        path = type(root)(fname) if "://" in str(fname) else Path(fname)
+        path = Path(fname)
         if (
             not path.is_absolute()
             and "://" not in str(fname)
