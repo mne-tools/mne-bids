@@ -1627,6 +1627,20 @@ def _write_raw_edf_bdf(raw, bids_fname, overwrite, *, physical_range="auto"):
     """
     ext = bids_fname.suffix[1:].upper()
     assert ext in ("EDF", "BDF")
+
+    # EDF/BDF can only store sex as male or female. BIDS sidecar files
+    # (participants.tsv) are the source of truth, so omit any value the format
+    # cannot represent (e.g., "other") from the data file instead of failing.
+    subject_info = raw.info.get("subject_info") or {}
+    if subject_info.get("sex") not in (None, 0, 1, 2):
+        logger.info(
+            f"{ext} cannot represent sex={subject_info['sex']}; omitting it from "
+            f"the {ext} file. The value in participants.tsv is unaffected."
+        )
+        # make a copy, so that the original raw is unchanged
+        raw = raw.copy()
+        raw.info["subject_info"].pop("sex")
+
     if raw.info["meas_date"] is not None and raw.info["meas_date"].year < 1985:
         warn(
             f"Attempting to write a {ext} file with a meas_date of "

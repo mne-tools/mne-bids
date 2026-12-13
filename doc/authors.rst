@@ -15,6 +15,7 @@
 .. _Chris Holdgraf: https://bids.berkeley.edu/people/chris-holdgraf
 .. _Christian O'Reilly: https://github.com/christian-oreilly
 .. _Clemens Brunner: https://github.com/cbrnr
+.. _Dan Brady: https://github.com/ubdbra001
 .. _Daniel McCloy: http://dan.mccloy.info
 .. _Daria Agafonova: https://github.com/viranovskaya
 .. _Denis Engemann: https://github.com/dengemann

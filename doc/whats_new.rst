@@ -19,6 +19,7 @@ Version 0.22 (unreleased)
 
 The following authors contributed for the first time. Thank you so much! 🤩
 
+* `Dan Brady`_
 * `Varun Bajpai`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
@@ -47,6 +48,7 @@ Detailed list of changes
 ^^^^^^^^^^^^
 
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
+- :func:`mne_bids.write_raw_bids` no longer fails when converting to EDF/BDF if the subject's sex is "other"; as EDF/BDF cannot represent this value, it is omitted from the data file and ``participants.tsv`` remains the source of truth, by `Dan Brady`_ (:gh:`1626`)
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^
