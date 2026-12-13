@@ -182,44 +182,34 @@ def test_read_raw():
         _read_raw(f)
 
 
-def test_not_implemented(tmp_path):
-    """Test the not yet implemented data formats raise an adequate error."""
-    for not_implemented_ext in [".nwb"]:
-        raw_fname = tmp_path / f"test{not_implemented_ext}"
-        with open(raw_fname, "w", encoding="utf-8"):
-            pass
-        with pytest.raises(
-            ValueError, match=("there is no IO support for this file format yet")
-        ):
-            _read_raw(raw_fname)
+@pytest.mark.parametrize("ext, version", [(".mefd", "1.12"), (".nwb", "1.14")])
+def test_reader_requires_supported_mne(tmp_path, monkeypatch, ext, version):
+    """Test that formats with newer MNE readers need a registered reader."""
+    fname = tmp_path / f"test{ext}"
+    fname.mkdir()
+    monkeypatch.delitem(_get_readers("reader"), ext, raising=False)
+
+    with pytest.raises(ValueError, match=f"requires MNE-Python >= {version}"):
+        _read_raw(fname)
 
 
-def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
-    """Test that reading .mefd requires a registered reader implementation."""
-    mefd_path = tmp_path / "test.mefd"
-    mefd_path.mkdir()
-    monkeypatch.delitem(_get_readers("reader"), ".mefd", raising=False)
-
-    with pytest.raises(ValueError, match="MEF3 support requires MNE-Python >= 1.12"):
-        _read_raw(mefd_path)
-
-
-def test_mefd_read_uses_reader_registry(tmp_path, monkeypatch):
-    """Test that reading .mefd uses the registered reader from config."""
-    mefd_path = tmp_path / "test.mefd"
-    mefd_path.mkdir()
+@pytest.mark.parametrize("ext", [".mefd", ".nwb"])
+def test_read_uses_reader_registry(tmp_path, monkeypatch, ext):
+    """Test that reading .mefd and .nwb uses the registered reader from config."""
+    fname = tmp_path / f"test{ext}"
+    fname.mkdir()
     sentinel = object()
 
-    def _fake_mefd_reader(path, verbose=None, **kwargs):
-        assert path == mefd_path
+    def _fake_reader(path, verbose=None, **kwargs):
+        assert path == fname
         assert isinstance(path, Path)
         assert verbose is None
         assert kwargs == {"preload": False}
         return sentinel
 
-    monkeypatch.setitem(_get_readers("reader"), ".mefd", _fake_mefd_reader)
+    monkeypatch.setitem(_get_readers("reader"), ext, _fake_reader)
 
-    assert _read_raw(mefd_path, preload=False) is sentinel
+    assert _read_raw(fname, preload=False) is sentinel
 
 
 def test_read_correct_inputs():
