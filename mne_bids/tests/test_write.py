@@ -2971,6 +2971,28 @@ def test_annotations_and_events(_bids_validate, tmp_path, write_events):
     assert len(events_tsv["trial_type"]) == n_events_expected
 
 
+@pytest.mark.parametrize("meas_date", [None, datetime(2025, 1, 1, tzinfo=UTC)])
+def test_event_onsets_with_first_samp(tmp_path, meas_date):
+    """Events and existing annotations must be relative to the first stored sample."""
+    info = mne.create_info(["MEG 001"], sfreq=100, ch_types="mag")
+    info["line_freq"] = 50
+    raw = mne.io.RawArray(np.zeros((1, 500)), info, first_samp=200)
+    raw.set_meas_date(meas_date)
+    raw.set_annotations(mne.Annotations([1.0], [0.1], ["mark"]))
+    bp = _bids_path_minimal.copy().update(root=tmp_path, datatype="meg")
+    write_raw_bids(
+        raw,
+        bp,
+        events=np.array([[raw.first_samp + 50, 0, 1]]),
+        event_id={"stim": 1, "mark": 2},
+        format="FIF",
+        allow_preload=True,
+    )
+    tsv = _from_tsv(bp.copy().update(suffix="events", extension=".tsv"))
+    assert_array_equal(np.array(tsv["onset"], float), [0.5, 1.0])
+    assert_array_equal(np.array(tsv["sample"], int), [50, 100])
+
+
 @pytest.mark.parametrize("drop_undescribed_events", [True, False])
 @pytest.mark.filterwarnings(warning_str["channel_unit_changed"])
 @testing.requires_testing_data
