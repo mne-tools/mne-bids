@@ -51,6 +51,6 @@ Detailed list of changes
 ⚕️ Code health
 ^^^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.read_raw_bids` now reads ``participants.tsv`` through the same cached parser as :func:`mne_bids.read_participants`, and the tests read it with the public function, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 :doc:`Find out what was new in previous releases <whats_new_previous_releases>`
