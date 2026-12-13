@@ -1475,6 +1475,17 @@ def test_bids_path_inference(bids_root):
     assert str(channels_fname.fpath) == str(extra_file)
 
 
+@pytest.mark.parametrize("with_eeg", [True, False])
+def test_fpath_infers_datatype_from_suffix(tmp_path, with_eeg):
+    """Test that fpath uses the suffix's datatype instead of guessing eeg."""
+    t1w = tmp_path / "sub-01" / "anat" / "sub-01_T1w.nii.gz"
+    eeg = tmp_path / "sub-01" / "eeg" / "sub-01_task-rest_eeg.vhdr"
+    for f in [t1w, eeg] if with_eeg else [t1w]:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.touch()
+    assert BIDSPath(subject="01", suffix="T1w", root=tmp_path).fpath == t1w
+
+
 def test_bids_path(bids_root):
     """Test usage of BIDSPath object."""
     bids_path = BIDSPath(
