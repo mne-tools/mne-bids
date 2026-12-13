@@ -2451,6 +2451,8 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
             for k, v in get_entities_from_fname(path.name, on_error="ignore").items()
             if v is not None
         }
+        if suffix in ("coordsystem", "electrodes") and "space" not in rec_entities:
+            found.pop("space", None)  # recordings have no space; these files may
         if found.items() <= rec_entities.items():
             sidecars.append((levels.index(path.parent), len(found), path, fname))
     return [fname for *_, fname in sorted(sidecars, key=lambda item: item[:3])]
