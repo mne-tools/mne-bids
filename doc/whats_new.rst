@@ -32,7 +32,7 @@ Detailed list of changes
 ^^^^^^^^^^^^^^^
 
 - Add ``recordings_only`` to :func:`mne_bids.find_matching_paths` and :meth:`mne_bids.BIDSPath.match` to return one file per recording, and add the BIDS imaging datatypes to the recording extensions known to MNE-BIDS, by `Bruno Aristimunha`_ (:gh:`1748`)
-- :func:`mne_bids.read_raw_bids` now reads ``.nwb`` iEEG recordings with :func:`mne.io.read_raw_nwb` when MNE-Python provides it (MNE-Python >= 1.14), by `Bruno Aristimunha`_ (:gh:`1752`)
+- :func:`mne_bids.read_raw_bids` now reads ``.nwb`` files with ``mne.io.read_raw_nwb`` (MNE-Python >= 1.14), by `Bruno Aristimunha`_ (:gh:`1752`)
 
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
