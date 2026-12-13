@@ -46,6 +46,7 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
+- Keep :class:`mne_bids.BIDSPath` roots that are :class:`pathlib.Path` subclasses, such as ``upath.UPath("hf://...")``, instead of turning ``hf://`` into ``hf:/``, by `Bruno Aristimunha`_ (:gh:`1753`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health

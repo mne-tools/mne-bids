@@ -1428,6 +1428,23 @@ def test_find_matching_sidecar_at_root(tmp_path, path_counter, fast_sidecar):
     assert path_counter.count == 2
 
 
+def test_path_subclass_root():
+    """Test that a Path subclass root (e.g., upath.UPath for hf://) is kept."""
+
+    class SubPath(type(Path())):
+        pass
+
+    root = SubPath("/ds")
+    rec = "sub-01/eeg/sub-01_task-rest_eeg.vhdr"
+    sidecars = ["task-rest_eeg.json", "sub-01/eeg/sub-01_task-rest_eeg.json"]
+    (bp,) = find_matching_paths(root, fnames=[rec, *sidecars], recordings_only=True)
+    assert type(bp.root) is SubPath and type(bp.fpath) is SubPath
+    found = bp.find_matching_sidecar(
+        extension=".json", inherit=True, candidates=sidecars
+    )
+    assert found == sidecars
+
+
 def test_bids_path_inference(bids_root):
     """Test usage of BIDSPath object and fpath."""
     # without providing all the entities, ambiguous when trying
