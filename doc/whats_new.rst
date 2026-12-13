@@ -46,6 +46,7 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
+- Fix :meth:`mne_bids.BIDSPath.find_matching_sidecar` with ``inherit=True`` or ``candidates`` missing ``electrodes.tsv`` and ``coordsystem.json`` files that have a ``space`` entity, by `Bruno Aristimunha`_ (:gh:`1751`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health
