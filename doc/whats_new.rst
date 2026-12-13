@@ -36,7 +36,7 @@ Detailed list of changes
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- None yet
+- MNE-BIDS now writes BIDS version 1.11.2, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
