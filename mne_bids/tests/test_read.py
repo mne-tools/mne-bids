@@ -182,16 +182,13 @@ def test_read_raw():
         _read_raw(f)
 
 
-def test_not_implemented(tmp_path):
-    """Test the not yet implemented data formats raise an adequate error."""
-    for not_implemented_ext in [".nwb"]:
-        raw_fname = tmp_path / f"test{not_implemented_ext}"
-        with open(raw_fname, "w", encoding="utf-8"):
-            pass
-        with pytest.raises(
-            ValueError, match=("there is no IO support for this file format yet")
-        ):
-            _read_raw(raw_fname)
+def test_nwb_requires_supported_mne(tmp_path, monkeypatch):
+    """Test that reading .nwb requires a registered reader implementation."""
+    raw_fname = tmp_path / "test.nwb"
+    raw_fname.touch()
+    monkeypatch.delitem(_get_readers("reader"), ".nwb", raising=False)
+    with pytest.raises(ValueError, match="requires MNE-Python >= 1.14"):
+        _read_raw(raw_fname)
 
 
 def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
@@ -200,7 +197,7 @@ def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
     mefd_path.mkdir()
     monkeypatch.delitem(_get_readers("reader"), ".mefd", raising=False)
 
-    with pytest.raises(ValueError, match="MEF3 support requires MNE-Python >= 1.12"):
+    with pytest.raises(ValueError, match="requires MNE-Python >= 1.12"):
         _read_raw(mefd_path)
 
 

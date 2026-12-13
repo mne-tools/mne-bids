@@ -99,24 +99,18 @@ def _read_raw(
         ".snirf",
         ".cdt",
         ".mefd",
+        ".nwb",
     ]:
-        # MEF3 directory-based format requires MNE >= 1.12.
-        if ext == ".mefd" and ext not in reader:
+        # These readers need a newer MNE-Python than we require
+        if ext not in reader:
+            version = {".mefd": "1.12", ".nwb": "1.14"}[ext]
             raise ValueError(
-                f'Got "{ext}" as extension. MEF3 support requires '
-                f"MNE-Python >= 1.12. Please upgrade MNE-Python to use "
+                f'Got "{ext}" as extension. Reading it requires '
+                f"MNE-Python >= {version}. Please upgrade MNE-Python to use "
                 f"this format."
             )
         raw_path = Path(raw_path)
         raw = reader[ext](raw_path, verbose=verbose, **kwargs)
-
-    # NWB is allowed, but not yet implemented
-    elif ext == ".nwb":
-        raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
-        )
 
     # No supported data found ...
     # ---------------------------
