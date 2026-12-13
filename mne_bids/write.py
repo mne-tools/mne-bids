@@ -3704,7 +3704,6 @@ def anonymize_dataset(
     allowed_extensions = []
     for v in ALLOWED_DATATYPE_EXTENSIONS.values():
         allowed_extensions.extend(v)
-    allowed_extensions.extend([".nii", ".nii.gz"])
 
     if isinstance(datatypes, str):
         requested_datatypes = [datatypes]
