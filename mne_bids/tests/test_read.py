@@ -3059,6 +3059,18 @@ def test_malformed_events_tsv(tmp_path, col):
     assert list(kw["duration"]) == [0.0] and kw["extras"] == [{f"events_{col}": "left"}]
 
 
+@pytest.mark.parametrize(
+    "durations, warns", [(("16", "17", "16"), True), (("0.016", "1", "0"), False)]
+)
+def test_events_duration_units(tmp_path, durations, warns):
+    """Whole-number durations far longer than the onset gaps are flagged (gh-1727)."""
+    fname = tmp_path / "events.tsv"
+    rows = [f"{0.15 * i}\t{du}\tgo" for i, du in enumerate(durations)]
+    fname.write_text("onset\tduration\ttrial_type\n" + "\n".join(rows) + "\n")
+    with pytest.warns(RuntimeWarning, match="in seconds") if warns else nullcontext():
+        events_file_to_annotation_kwargs(fname)
+
+
 def test_reserved_events_columns_keep_hed_and_existing_columns(tmp_path):
     """Renaming a reserved column keeps sidecar HED and never overwrites a column."""
     events_dict = {

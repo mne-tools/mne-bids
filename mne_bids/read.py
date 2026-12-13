@@ -860,6 +860,14 @@ def _make_annotation_kwargs(events_dict, events_fname=None):
     if (durs < 0).any():
         warn("Events contain negative durations; setting them to zero.")
         durs = np.maximum(durs, 0)
+    # e.g. milliseconds: whole numbers much longer than the gaps between events
+    gaps = np.diff(np.unique(ons))
+    if gaps.size and (durs == np.rint(durs)).all():
+        if np.median(durs) > 10 * np.median(gaps):
+            warn(
+                f"Event durations in {events_fname} are whole numbers more than 10 "
+                "times the gaps between onsets; check that they are in seconds."
+            )
 
     extras = None
     extra_columns = list(
