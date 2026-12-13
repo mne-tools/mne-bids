@@ -4,13 +4,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import codecs
-import contextlib
 import json
 import logging
 import multiprocessing as mp
 import os
 import os.path as op
-import re
 import shutil as sh
 import warnings
 from collections import OrderedDict
@@ -25,7 +23,7 @@ import pandas as pd
 import pytest
 from mne.datasets import testing
 from mne.io.constants import FIFF
-from mne.utils import assert_dig_allclose, check_version, object_diff
+from mne.utils import assert_dig_allclose, object_diff
 from numpy.testing import assert_almost_equal
 
 import mne_bids.utils
@@ -192,16 +190,6 @@ def test_not_implemented(tmp_path):
             ValueError, match=("there is no IO support for this file format yet")
         ):
             _read_raw(raw_fname)
-
-
-def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
-    """Test that reading .mefd requires a registered reader implementation."""
-    mefd_path = tmp_path / "test.mefd"
-    mefd_path.mkdir()
-    monkeypatch.delitem(_get_readers("reader"), ".mefd", raising=False)
-
-    with pytest.raises(ValueError, match="MEF3 support requires MNE-Python >= 1.12"):
-        _read_raw(mefd_path)
 
 
 def test_mefd_read_uses_reader_registry(tmp_path, monkeypatch):
@@ -839,25 +827,13 @@ def test_handle_events_reading(tmp_path, with_extras):
     events_fname.parent.mkdir()
     _to_tsv(events, events_fname)
 
-    with (
-        pytest.warns(
-            RuntimeWarning,
-            match=re.escape(
-                "The version of MNE-Python you are using (<1.10) "
-                "does not support the extras argument in mne.Annotations. "
-                "The extra column(s) ['foo'] will be ignored."
-            ),
-        )
-        if with_extras and not check_version("mne", "1.10")
-        else contextlib.nullcontext()
-    ):
-        raw, event_id = _handle_events_reading(events_fname, raw)
+    raw, event_id = _handle_events_reading(events_fname, raw)
 
     ev_arr, ev_dict = mne.events_from_annotations(raw)
     assert list(ev_dict.values()) == [1, 2]  # auto-assigned
     want = len(events["onset"]) - 1  # one onset was n/a
     assert want == len(raw.annotations) == len(ev_arr) == len(ev_dict)
-    if with_extras and check_version("mne", "1.10"):
+    if with_extras:
         for d, v in zip(raw.annotations.extras, "abc"):
             assert "foo" in d
             assert d["foo"] == v
@@ -2511,7 +2487,6 @@ def _hed_tiny_bids(tmp_path):
 def test_handle_events_reading_hed(_hed_tiny_bids):
     """HEDAnnotations from column HED, sidecar HED, and fallbacks."""
     pytest.importorskip("hed")
-    pytest.importorskip("mne", minversion="1.12")
     from mne.annotations import HEDAnnotations
 
     bids_root, events_tsv, events_json, raw = _hed_tiny_bids
@@ -2579,7 +2554,6 @@ def test_handle_events_reading_hed_parse_failure_warns(
     _hed_tiny_bids, monkeypatch, exc_type
 ):
     """Warn (and fall back) when HEDAnnotations construction raises."""
-    pytest.importorskip("mne", minversion="1.12")
     bids_root, events_tsv, events_json, raw = _hed_tiny_bids
 
     def _boom(*a, **kw):

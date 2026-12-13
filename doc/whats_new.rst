@@ -41,7 +41,7 @@ Detailed list of changes
 🛠 Requirements
 ^^^^^^^^^^^^^^^
 
-- None yet
+- MNE-BIDS now requires MNE-Python >= 1.12, by `Bruno Aristimunha`_ (:gh:`1758`)
 
 🪲 Bug fixes
 ^^^^^^^^^^^^

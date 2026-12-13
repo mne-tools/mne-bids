@@ -12,7 +12,7 @@ Dependencies
 
 Required:
 
-* ``mne`` (>=1.8)
+* ``mne`` (>=1.12)
 * ``numpy`` (>=1.23)
 * ``scipy`` (>=1.9)
 
