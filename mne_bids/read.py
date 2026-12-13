@@ -1852,12 +1852,14 @@ def get_head_mri_trans(
     Parameters
     ----------
     bids_path : BIDSPath
-        The path of the electrophysiology recording. If ``datatype`` and
-        ``suffix`` are not present, they will be set to ``'meg'``, and a
-        warning will be raised.
+        The path of the electrophysiology recording. Its ``datatype`` and
+        ``suffix`` must be set.
 
         .. versionchanged:: 0.10
            A warning is raised it ``datatype`` or ``suffix`` are not set.
+
+        .. versionchanged:: 0.22
+           An error is raised if ``datatype`` or ``suffix`` are not set.
     extra_params : None | dict
         Extra parameters to be passed to :func:`mne.io.read_raw` when reading
         the MEG file.
@@ -1871,10 +1873,13 @@ def get_head_mri_trans(
         session than the MEG. It is even possible to point to a T1 image stored
         in an entirely different BIDS dataset than the MEG data.
     fs_subject : str
-        The subject identifier used for FreeSurfer.
+        The subject identifier used for FreeSurfer. Must be provided.
 
         .. versionchanged:: 0.10
            Does not default anymore to ``bids_path.subject`` if ``None``.
+
+        .. versionchanged:: 0.22
+           An error is raised if ``None``.
     fs_subjects_dir : path-like | None
         The FreeSurfer subjects directory. If ``None``, defaults to the
         ``SUBJECTS_DIR`` environment variable.
@@ -1923,22 +1928,15 @@ def get_head_mri_trans(
             "to set the root of the BIDS folder to read."
         )
 
-    # if the bids_path is underspecified, only get info for MEG data
-    if meg_bids_path.datatype is None:
-        meg_bids_path.datatype = "meg"
-        warn(
-            'bids_path did not have a datatype set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
-        )
-    if meg_bids_path.suffix is None:
-        meg_bids_path.suffix = "meg"
-        warn(
-            'bids_path did not have a suffix set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
+    for entity in ("datatype", "suffix"):
+        if getattr(meg_bids_path, entity) is None:
+            raise ValueError(
+                f'"bids_path" must have a {entity} set, e.g. '
+                f'`bids_path.update({entity}="meg")`.'
+            )
+    if fs_subject is None:
+        raise ValueError(
+            '"fs_subject" must be set to the FreeSurfer subject name, got None.'
         )
 
     # Get the sidecar file for MRI landmarks
@@ -2006,15 +2004,6 @@ def get_head_mri_trans(
     # The MRI landmarks are in "voxels". We need to convert them to the
     # Neuromag RAS coordinate system in order to compare them with MEG
     # landmarks. See also: `mne_bids.write.write_anat`
-    if fs_subject is None:
-        warn(
-            'Passing "fs_subject=None" has been deprecated and will raise '
-            "an error in future versions. Please explicitly specify the "
-            "FreeSurfer subject name.",
-            DeprecationWarning,
-        )
-        fs_subject = f"sub-{meg_bids_path.subject}"
-
     fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
     fs_t1_path = fs_subjects_dir / fs_subject / "mri" / "T1.mgz"
     if not fs_t1_path.exists():

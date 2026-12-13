@@ -36,7 +36,7 @@ Detailed list of changes
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.get_head_mri_trans` now raises a ``ValueError`` if ``datatype`` or ``suffix`` of ``bids_path`` is not set, or if ``fs_subject`` is ``None``, completing the deprecations started in version 0.10, by `Bruno Aristimunha`_ (:gh:`PRNUM`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
