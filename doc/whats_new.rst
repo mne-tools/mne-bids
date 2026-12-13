@@ -20,6 +20,7 @@ Version 0.22 (unreleased)
 The following authors contributed for the first time. Thank you so much! 🤩
 
 * `Varun Bajpai`_
+* `Hitoshi Okazaki`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
 
@@ -47,6 +48,7 @@ Detailed list of changes
 ^^^^^^^^^^^^
 
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
+- Fix shifted event and annotation onsets in ``events.tsv`` when :func:`mne_bids.write_raw_bids` receives events for a recording with a nonzero first sample and no measurement date, by `Hitoshi Okazaki`_
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^

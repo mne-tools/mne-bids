@@ -245,6 +245,10 @@ authors:
       family-names: Abdelhedi
     - given-names: Varun
       family-names: Bajpai
+    - given-names: Hitoshi
+      family-names: Okazaki
+      affiliation: 'International Research Center for Neurointelligence, The University of Tokyo'
+      orcid: 'https://orcid.org/0000-0003-0499-2724'
     - given-names: Alexandre
       family-names: Gramfort
       affiliation: 'Université Paris-Saclay, Inria, CEA, Palaiseau, France'

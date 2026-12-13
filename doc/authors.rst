@@ -32,6 +32,7 @@
 .. _Fu-Te Wong: https://github.com/zuxfoucault
 .. _Hamza Abdelhedi: https://github.com/BabaSanfour
 .. _Harrison Ritz: https://github.com/harrisonritz
+.. _Hitoshi Okazaki: https://github.com/h0kazaki
 .. _Jean-Rémi King: https://kingjr.github.io
 .. _Jonathan Vanhoecke: https://sfb-retune.de/people/jonathan-vanhoecke/
 .. _Julia Guiomar Niso Galán: https://github.com/guiomar
