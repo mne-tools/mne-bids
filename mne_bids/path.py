@@ -36,6 +36,7 @@ from mne_bids.config import (
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
     EPHY_ALLOWED_DATATYPES,
+    SUFFIX_TO_DATATYPE,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -56,7 +57,18 @@ from mne_bids.utils import (
 
 # Take all possible data types from "entity" table (Appendix in BIDS spec)
 # https://bids-specification.readthedocs.io/en/latest/appendices/entity-table.html
-_DATATYPE_LIST = tuple(_BIDS_DATATYPES)  # must be alphabetical
+_DATATYPE_LIST = (  # must be alphabetical
+    "anat",
+    "beh",
+    "dwi",
+    "eeg",
+    "emg",
+    "fmap",
+    "func",
+    "ieeg",
+    "meg",
+    "nirs",
+)
 
 
 def _find_empty_room_candidates(bids_path):
@@ -1672,8 +1684,8 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
     basename, bids_root = bids_path.basename, bids_path.root
 
     if datatype is None:
-        datatype = _infer_datatype(
-            root=bids_root, sub=sub, ses=ses, suffix=bids_path.suffix
+        datatype = SUFFIX_TO_DATATYPE.get(bids_path.suffix) or _infer_datatype(
+            root=bids_root, sub=sub, ses=ses
         )
 
     # Same as BIDSPath(...).directory, but without paying for entity validation
@@ -3022,37 +3034,18 @@ def _get_datatypes_for_sub(*, root, sub, ses=None):
     return available_modalities
 
 
-def _infer_datatype(*, root, sub, ses, suffix=None):
-    # Check which datatype is available for this particular
+def _infer_datatype(*, root, sub, ses):
+    # Check which suffix is available for this particular
     # subject & session. If we get no or multiple hits, throw an error.
+
     modalities = _get_datatypes_for_sub(root=root, sub=sub, ses=ses)
 
-    if suffix is None or suffix in _BIDS_DATATYPES:
-        allowed = EPHY_ALLOWED_DATATYPES if suffix is None else (suffix,)
-        modalities = [m for m in modalities if m in allowed]
-    else:
-        sub_dir = Path(root) / f"sub-{sub}"
-        if ses is not None:
-            sub_dir = sub_dir / f"ses-{ses}"
-        modalities = [
-            m
-            for m in modalities
-            if any(
-                not name.startswith(".")
-                and (
-                    (stem := name.partition(".")[0]) == suffix
-                    or stem.endswith(f"_{suffix}")
-                )
-                for name in os.listdir(sub_dir / m)
-            )
-        ]
-
+    # We only want to handle electrophysiological data here.
+    allowed_recording_modalities = ["eeg", "emg", "ieeg", "meg"]
+    modalities = list(set(modalities) & set(allowed_recording_modalities))
     if not modalities:
-        if suffix is None or suffix in EPHY_ALLOWED_DATATYPES:
-            raise ValueError("No electrophysiological data found.")
-        raise ValueError(f"No data found for suffix {suffix!r}.")
+        raise ValueError("No electrophysiological data found.")
     elif len(modalities) >= 2:
-        modalities = sorted(modalities)
         msg = (
             f"Found data of more than one recording datatype. Please "
             f"pass the `suffix` parameter to specify which data to load. "

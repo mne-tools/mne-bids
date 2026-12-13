@@ -46,6 +46,7 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
+- Fix :attr:`mne_bids.BIDSPath.fpath` looking in the wrong folder, or raising "No electrophysiological data found", for a suffix such as ``T1w`` when ``datatype`` is not set, by `Bruno Aristimunha`_ (:gh:`1738`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health
