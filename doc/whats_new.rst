@@ -32,6 +32,7 @@ Detailed list of changes
 ^^^^^^^^^^^^^^^
 
 - Add ``recordings_only`` to :func:`mne_bids.find_matching_paths` and :meth:`mne_bids.BIDSPath.match` to return one file per recording, and add the BIDS imaging datatypes to the recording extensions known to MNE-BIDS, by `Bruno Aristimunha`_ (:gh:`1748`)
+- Add ``overrides=dict(duration_unit=...)`` to :func:`mne_bids.read_raw_bids` for ``events.tsv`` durations in milliseconds or samples, with ``"auto"`` to guess the unit, and warn when durations do not look like seconds, by `Bruno Aristimunha`_ (:gh:`1754`)
 
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
