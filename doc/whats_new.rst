@@ -19,6 +19,7 @@ Version 0.22 (unreleased)
 
 The following authors contributed for the first time. Thank you so much! 🤩
 
+* `Christian Brodbeck`_
 * `Varun Bajpai`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
@@ -46,6 +47,8 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
+- :func:`mne_bids.write_raw_bids` now writes the correct ``Manufacturer`` to the MEG sidecar for CTF, KIT/Yokogawa and 4D Magnes data written with ``format="FIF"`` (recognized by the sensor coil types) instead of ``"Elekta"``, by `Christian Brodbeck`_ (:gh:`0000`)
+- :func:`mne_bids.write_raw_bids` no longer fails with a ``TypeError`` for KIT/Yokogawa data stored as FIF, by `Christian Brodbeck`_ (:gh:`0000`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health

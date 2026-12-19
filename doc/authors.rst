@@ -13,6 +13,7 @@
 .. _Bruno Aristimunha: https://github.com/bruAristimunha
 .. _Bruno Hebling Vieira: https://github.com/bhvieira
 .. _Chris Holdgraf: https://bids.berkeley.edu/people/chris-holdgraf
+.. _Christian Brodbeck: https://github.com/christianbrodbeck
 .. _Christian O'Reilly: https://github.com/christian-oreilly
 .. _Clemens Brunner: https://github.com/cbrnr
 .. _Daniel McCloy: http://dan.mccloy.info

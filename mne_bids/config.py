@@ -282,6 +282,14 @@ MANUFACTURERS.update(emg_manufacturers)
 MANUFACTURERS.update(ieeg_manufacturers)
 MANUFACTURERS.update(nirs_manufacturers)
 
+# FIF files can store data of any MEG system. The thousands of the coil type
+# (FIFF.FIFFV_COIL_*) identify the systems that have their own coil definitions
+MEG_COIL_MANUFACTURERS = {
+    4: "4D Magnes",  # FIFFV_COIL_MAGNES_*
+    5: "CTF",  # FIFFV_COIL_CTF_*
+    6: "KIT/Yokogawa",  # FIFFV_COIL_KIT_*
+}
+
 # List of synthetic channels by manufacturer that are to be excluded from the
 # channel list. Currently this is only for stimulus channels.
 IGNORED_CHANNELS = {
