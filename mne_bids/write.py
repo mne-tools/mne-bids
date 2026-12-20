@@ -2047,6 +2047,15 @@ def write_raw_bids(
             Whether to store the name of the ``raw`` input file in the
             ``source`` column of ``scans.tsv``. By default, this information
             is not stored.
+
+        .. note::
+           Annotation descriptions (``raw.annotations``) are not modified by
+           anonymization. They are written to the ``trial_type`` column of
+           ``*_events.tsv`` and, depending on the output format, may also remain
+           in the data file itself (e.g., the EDF/BDF annotation channel, the
+           BrainVision ``.vmrk`` marker file, or the FIF file). Remove any
+           identifying information from ``raw.annotations`` separately before
+           writing.
     format : 'auto' | 'BrainVision' | 'BDF' | 'EDF' | 'FIF' | 'EEGLAB'
         Controls the file format of the data after BIDS conversion. If
         ``'auto'``, MNE-BIDS will attempt to convert the input data to BIDS
@@ -2559,6 +2568,12 @@ def write_raw_bids(
     keep_source = False
     if anonymize is not None:
         daysback, keep_his, keep_source = _check_anonymize(anonymize, raw, ext)
+        if len(raw.annotations) > 0:
+            warn(
+                "Annotation descriptions are not anonymized: they are written to "
+                "*_events.tsv and may also remain in the data file. Remove any "
+                "identifying text from raw.annotations before writing."
+            )
         raw.anonymize(daysback=daysback, keep_his=keep_his)
 
         if bids_path.datatype == "meg" and ext != ".fif":
