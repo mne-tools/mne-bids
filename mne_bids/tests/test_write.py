@@ -15,6 +15,7 @@ import sys
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from glob import glob
 from pathlib import Path
@@ -107,6 +108,8 @@ warning_str = dict(
         "detected\\.:RuntimeWarning:mne"
     ),
     edf_date="ignore:.*limits `startdate` to dates after 1985-01-01:RuntimeWarning",
+    annot_not_anonymized="ignore:Annotation descriptions are not anonymized"
+    ":RuntimeWarning",
 )
 
 
@@ -1373,7 +1376,9 @@ def test_bti(_bids_validate, tmp_path, dataset):
 
 
 @pytest.mark.filterwarnings(
-    warning_str["channel_unit_changed"], warning_str["unraisable_exception"]
+    warning_str["channel_unit_changed"],
+    warning_str["unraisable_exception"],
+    warning_str["annot_not_anonymized"],
 )
 @testing.requires_testing_data
 def test_vhdr(_bids_validate, tmp_path):
@@ -1505,6 +1510,7 @@ def test_vhdr(_bids_validate, tmp_path):
     warning_str["no_hand"],
     warning_str["no_montage"],
     warning_str["channel_mismatch"],
+    warning_str["annot_not_anonymized"],
 )
 @testing.requires_testing_data
 def test_eegieeg(dir_name, fname, reader, _bids_validate, tmp_path):
@@ -1985,7 +1991,9 @@ def test_bdf(_bids_validate, tmp_path):
     _bids_validate(output_path)
 
 
-@pytest.mark.filterwarnings(warning_str["meas_date_set_to_none"])
+@pytest.mark.filterwarnings(
+    warning_str["meas_date_set_to_none"], warning_str["annot_not_anonymized"]
+)
 @testing.requires_testing_data
 def test_set(_bids_validate, tmp_path):
     """Test write_raw_bids conversion for EEGLAB data."""
@@ -3247,6 +3255,7 @@ def test_coordsystem_json_compliance(
     warning_str["edfblocks"],
     warning_str["emg_coords_missing"],
     warning_str["edf_date"],
+    warning_str["annot_not_anonymized"],
 )
 @testing.requires_testing_data
 def test_anonymize(
@@ -3338,6 +3347,37 @@ def test_anonymize(
     with open(scans_json_fpath) as fin:
         scans_json = json.load(fin)
     assert "test" in scans_json
+
+
+@pytest.mark.parametrize(
+    "anonymize, with_annot", [(True, True), (True, False), (False, True)]
+)
+def test_anonymize_warns_annotations(tmp_path, anonymize, with_annot):
+    """Test that anonymizing warns that annotation descriptions are kept."""
+    raw = _make_parallel_raw("01")
+    desc = "Jane Doe pressed button"
+    if with_annot:
+        raw.set_annotations(mne.Annotations([0.1], [0.0], [desc]))
+    if anonymize:
+        anonymize = dict(daysback=get_anonymization_daysback(raw)[0] + 1)
+    else:
+        anonymize = None
+    bids_path = BIDSPath(subject="01", task="rest", datatype="meg", root=tmp_path)
+    ctx = nullcontext()
+    if anonymize is not None and with_annot:
+        ctx = pytest.warns(RuntimeWarning, match="descriptions are not anonymized")
+    with ctx:
+        write_raw_bids(
+            raw,
+            bids_path,
+            anonymize=anonymize,
+            allow_preload=True,
+            format="FIF",
+            verbose=False,
+        )
+    if with_annot:
+        events_path = bids_path.copy().update(suffix="events", extension=".tsv")
+        assert _from_tsv(events_path)["trial_type"] == [desc]
 
 
 @pytest.mark.parametrize(
@@ -3557,6 +3597,7 @@ def test_convert_eeg_formats(dir_name, fmt, fname, reader, tmp_path):
     assert_array_almost_equal(raw.get_data(), raw2.get_data()[:, :orig_len], decimal=6)
 
 
+@pytest.mark.filterwarnings(warning_str["annot_not_anonymized"])
 @testing.requires_testing_data
 def test_anonymize_and_convert_to_edf(tmp_path):
     """Test anonymization if converting to EDF (different codepath than EDF → EDF)."""

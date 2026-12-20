@@ -36,7 +36,7 @@ Detailed list of changes
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.write_raw_bids` now warns when ``anonymize`` is used and ``raw.annotations`` is not empty, because annotation descriptions are not anonymized and are written to ``*_events.tsv``, by `Varun Bajpai`_ (:gh:`1766`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
