@@ -774,13 +774,9 @@ def test_get_head_mri_trans(tmp_path):
             fs_subjects_dir=subjects_dir,
         )
 
-    # bids_path without datatype is deprecated
+    # bids_path without datatype raises
     bids_path = electrophys_bids_path.copy().update(datatype=None)
-    # defaut location is all wrong!
-    with (
-        pytest.raises(FileNotFoundError),
-        pytest.warns(DeprecationWarning, match="did not have a datatype"),
-    ):
+    with pytest.raises(ValueError, match="must have a datatype set"):
         get_head_mri_trans(
             bids_path=bids_path,
             t1_bids_path=t1_bids_path,
@@ -788,17 +784,21 @@ def test_get_head_mri_trans(tmp_path):
             fs_subjects_dir=subjects_dir,
         )
 
-    # bids_path without suffix is deprecated
+    # bids_path without suffix raises
     bids_path = electrophys_bids_path.copy().update(suffix=None)
-    # defaut location is all wrong!
-    with (
-        pytest.raises(FileNotFoundError),
-        pytest.warns(DeprecationWarning, match="did not have a suffix"),
-    ):
+    with pytest.raises(ValueError, match="must have a suffix set"):
         get_head_mri_trans(
             bids_path=bids_path,
             t1_bids_path=t1_bids_path,
             fs_subject="sample",
+            fs_subjects_dir=subjects_dir,
+        )
+
+    # fs_subject=None raises
+    with pytest.raises(ValueError, match='"fs_subject" must be set'):
+        get_head_mri_trans(
+            bids_path=electrophys_bids_path,
+            t1_bids_path=t1_bids_path,
             fs_subjects_dir=subjects_dir,
         )
 
