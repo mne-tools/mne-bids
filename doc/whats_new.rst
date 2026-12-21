@@ -36,7 +36,7 @@ Detailed list of changes
 🧐 API and behavior changes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- MNE-BIDS now writes BIDS version 1.11.2, and the age ``Units`` in ``participants.json`` as ``"year"`` (as BIDS 1.11.2 requires; ``"years"`` is still read), by `Bruno Aristimunha`_ (:gh:`PRNUM`)
+- MNE-BIDS now writes BIDS version 1.11.2, and the age ``Units`` in ``participants.json`` as ``"year"`` (as BIDS 1.11.2 requires; ``"years"`` is still read), by `Bruno Aristimunha`_ (:gh:`1767`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
