@@ -844,7 +844,7 @@ def _participants_json(fname, overwrite=False):
         "participant_id": {"Description": "Unique participant identifier"},
         "age": {
             "Description": "Age of the participant at time of testing",
-            "Units": "years",
+            "Units": "year",
         },
         "sex": {
             "Description": "Sex of the participant",
