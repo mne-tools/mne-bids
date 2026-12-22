@@ -282,12 +282,13 @@ MANUFACTURERS.update(emg_manufacturers)
 MANUFACTURERS.update(ieeg_manufacturers)
 MANUFACTURERS.update(nirs_manufacturers)
 
-# FIF files can store data of any MEG system. The thousands of the coil type
-# (FIFF.FIFFV_COIL_*) identify the systems that have their own coil definitions
-MEG_COIL_MANUFACTURERS = {
-    4: "4D Magnes",  # FIFFV_COIL_MAGNES_*
-    5: "CTF",  # FIFFV_COIL_CTF_*
-    6: "KIT/Yokogawa",  # FIFFV_COIL_KIT_*
+# FIF files can store data of any MEG system, so map the system that MNE-Python
+# infers from the sensor coil types (mne.channels.channels._get_meg_system)
+MEG_SYSTEM_MANUFACTURERS = {
+    "CTF_275": "CTF",
+    "KIT": "KIT/Yokogawa",
+    "Magnes_2500wh": "4D Magnes",
+    "Magnes_3600wh": "4D Magnes",
 }
 
 # List of synthetic channels by manufacturer that are to be excluded from the

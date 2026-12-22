@@ -49,7 +49,7 @@ from mne_bids.config import (
     FORMAT_EXTENSIONS,
     IGNORED_CHANNELS,
     MANUFACTURERS,
-    MEG_COIL_MANUFACTURERS,
+    MEG_SYSTEM_MANUFACTURERS,
     ORIENTATION,
     PYBV_VERSION,
     REFERENCES,
@@ -145,35 +145,6 @@ def _should_use_bti_pdf_suffix() -> bool:
 
     _BTI_SUFFIX_CACHE[cache_key] = use_pdf_suffix
     return use_pdf_suffix
-
-
-def _get_meg_manufacturer(info, default):
-    """Infer the manufacturer of a MEG system from its sensor coil types.
-
-    Parameters
-    ----------
-    info : mne.Info
-        The measurement info.
-    default : str
-        The manufacturer inferred from the file extension, returned unless
-        the coil types identify a different system. FIF files can store data
-        from any MEG system (e.g., data converted with MNE-Python).
-
-    Returns
-    -------
-    manufacturer : str
-        The manufacturer.
-    """
-    # the upper 16 bits of a CTF coil type store the compensation grade
-    coil_families = {
-        (ch["coil_type"] & 0xFFFF) // 1000
-        for ch in info["chs"]
-        if ch["kind"] in (FIFF.FIFFV_MEG_CH, FIFF.FIFFV_REF_MEG_CH)
-    }
-    for coil_family, manufacturer in MEG_COIL_MANUFACTURERS.items():
-        if coil_family in coil_families:
-            return manufacturer
-    return default
 
 
 def _channels_tsv(raw, fname, *, convert_fmt, overwrite=False):
@@ -1317,7 +1288,7 @@ def _sidecar_json(
     # Define datatype-specific JSON dictionaries
     ch_info_json_common = [
         ("TaskName", task),
-        ("Manufacturer", _get_meg_manufacturer(raw.info, manufacturer)),
+        ("Manufacturer", MEG_SYSTEM_MANUFACTURERS.get(system, manufacturer)),
         ("PowerLineFrequency", powerlinefrequency),
         ("SamplingFrequency", sfreq),
         ("SoftwareFilters", "n/a"),
