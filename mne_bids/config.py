@@ -282,6 +282,15 @@ MANUFACTURERS.update(emg_manufacturers)
 MANUFACTURERS.update(ieeg_manufacturers)
 MANUFACTURERS.update(nirs_manufacturers)
 
+# FIF files can store data of any MEG system, so map the system that MNE-Python
+# infers from the sensor coil types (mne.channels.channels._get_meg_system)
+MEG_SYSTEM_MANUFACTURERS = {
+    "CTF_275": "CTF",
+    "KIT": "KIT/Yokogawa",
+    "Magnes_2500wh": "4D Magnes",
+    "Magnes_3600wh": "4D Magnes",
+}
+
 # List of synthetic channels by manufacturer that are to be excluded from the
 # channel list. Currently this is only for stimulus channels.
 IGNORED_CHANNELS = {

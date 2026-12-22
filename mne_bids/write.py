@@ -49,6 +49,7 @@ from mne_bids.config import (
     FORMAT_EXTENSIONS,
     IGNORED_CHANNELS,
     MANUFACTURERS,
+    MEG_SYSTEM_MANUFACTURERS,
     ORIENTATION,
     PYBV_VERSION,
     REFERENCES,
@@ -1272,7 +1273,7 @@ def _sidecar_json(
             try:
                 mne.chpi.extract_chpi_locs_kit(raw)
                 chpi = True
-            except (RuntimeError, ValueError):
+            except (RuntimeError, TypeError, ValueError):
                 chpi = False
                 logger.info("Could not find cHPI information in raw data.")
         elif system in ["122m", "306m"]:
@@ -1287,7 +1288,7 @@ def _sidecar_json(
     # Define datatype-specific JSON dictionaries
     ch_info_json_common = [
         ("TaskName", task),
-        ("Manufacturer", manufacturer),
+        ("Manufacturer", MEG_SYSTEM_MANUFACTURERS.get(system, manufacturer)),
         ("PowerLineFrequency", powerlinefrequency),
         ("SamplingFrequency", sfreq),
         ("SoftwareFilters", "n/a"),
@@ -1944,9 +1945,12 @@ def write_raw_bids(
                    to FIFF.
 
                  * ``mne-bids`` will infer the manufacturer information
-                   from the file extension. If your file format is non-standard
-                   for the manufacturer, please update the manufacturer field
-                   in the sidecars manually.
+                   from the file extension. CTF, KIT/Yokogawa and 4D Magnes
+                   MEG data are also recognized by their sensor coil types
+                   when stored in another format (e.g., FIF). If your file
+                   format is otherwise non-standard for the manufacturer,
+                   please update the manufacturer field in the sidecars
+                   manually.
 
     Parameters
     ----------
