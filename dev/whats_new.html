@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>What’s new? &#8212; MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</title>
+    <title>What’s new? &#8212; MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a803d083"></script>
+    <script src="_static/documentation_options.js?v=0f62f30b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev3+g0240ab388" />
+  <meta name="docsearch:version" content="0.22.0.dev4+gb5903efaf" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -155,7 +155,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</p>
   
 </a></div>
     
@@ -529,6 +529,7 @@
 <h3>👩🏽‍💻 Authors<a class="headerlink" href="#authors" title="Link to this heading">#</a></h3>
 <p>The following authors contributed for the first time. Thank you so much! 🤩</p>
 <ul class="simple">
+<li><p><a class="reference external" href="https://github.com/christianbrodbeck">Christian Brodbeck</a></p></li>
 <li><p><a class="reference external" href="https://github.com/MACVXACE">Varun Bajpai</a></p></li>
 </ul>
 <p>The following authors had contributed before. Thank you for sticking around! 🤘</p>
@@ -559,6 +560,8 @@
 <section id="bug-fixes">
 <h4>🪲 Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">#</a></h4>
 <ul class="simple">
+<li><p><a class="reference internal" href="generated/mne_bids.write_raw_bids.html#mne_bids.write_raw_bids" title="mne_bids.write_raw_bids"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.write_raw_bids()</span></code></a> now writes the correct <code class="docutils literal notranslate"><span class="pre">Manufacturer</span></code> to the MEG sidecar for CTF, KIT/Yokogawa and 4D Magnes data written with <code class="docutils literal notranslate"><span class="pre">format=&quot;FIF&quot;</span></code> (recognized by the sensor coil types) instead of <code class="docutils literal notranslate"><span class="pre">&quot;Elekta&quot;</span></code>, by <a class="reference external" href="https://github.com/christianbrodbeck">Christian Brodbeck</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1765">#1765</a>)</p></li>
+<li><p><a class="reference internal" href="generated/mne_bids.write_raw_bids.html#mne_bids.write_raw_bids" title="mne_bids.write_raw_bids"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.write_raw_bids()</span></code></a> no longer fails with a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> for KIT/Yokogawa data stored as FIF, by <a class="reference external" href="https://github.com/christianbrodbeck">Christian Brodbeck</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1765">#1765</a>)</p></li>
 <li><p><a class="reference internal" href="generated/mne_bids.read_raw_bids.html#mne_bids.read_raw_bids" title="mne_bids.read_raw_bids"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.read_raw_bids()</span></code></a> no longer fails on <code class="docutils literal notranslate"><span class="pre">.fif</span></code> symbolic links whose target has no <code class="docutils literal notranslate"><span class="pre">.fif</span></code> extension (for example in a Hugging Face Hub cache), by <a class="reference external" href="https://github.com/MACVXACE">Varun Bajpai</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1749">#1749</a>)</p></li>
 </ul>
 </section>
@@ -660,7 +663,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-12.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-22.
       <br/>
     
   </p>

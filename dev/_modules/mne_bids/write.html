@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.write &#8212; MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</title>
+    <title>mne_bids.write &#8212; MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=a803d083"></script>
+    <script src="../../_static/documentation_options.js?v=0f62f30b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev3+g0240ab388" />
+  <meta name="docsearch:version" content="0.22.0.dev4+gb5903efaf" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -152,7 +152,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev3+g0240ab388 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</p>
   
 </a></div>
     
@@ -554,6 +554,7 @@
     <span class="n">FORMAT_EXTENSIONS</span><span class="p">,</span>
     <span class="n">IGNORED_CHANNELS</span><span class="p">,</span>
     <span class="n">MANUFACTURERS</span><span class="p">,</span>
+    <span class="n">MEG_SYSTEM_MANUFACTURERS</span><span class="p">,</span>
     <span class="n">ORIENTATION</span><span class="p">,</span>
     <span class="n">PYBV_VERSION</span><span class="p">,</span>
     <span class="n">REFERENCES</span><span class="p">,</span>
@@ -1777,7 +1778,7 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">mne</span><span class="o">.</span><span class="n">chpi</span><span class="o">.</span><span class="n">extract_chpi_locs_kit</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
                 <span class="n">chpi</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
                 <span class="n">chpi</span> <span class="o">=</span> <span class="kc">False</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Could not find cHPI information in raw data."</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">system</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"122m"</span><span class="p">,</span> <span class="s2">"306m"</span><span class="p">]:</span>
@@ -1792,7 +1793,7 @@
     <span class="c1"># Define datatype-specific JSON dictionaries</span>
     <span class="n">ch_info_json_common</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="s2">"TaskName"</span><span class="p">,</span> <span class="n">task</span><span class="p">),</span>
-        <span class="p">(</span><span class="s2">"Manufacturer"</span><span class="p">,</span> <span class="n">manufacturer</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"Manufacturer"</span><span class="p">,</span> <span class="n">MEG_SYSTEM_MANUFACTURERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="n">manufacturer</span><span class="p">)),</span>
         <span class="p">(</span><span class="s2">"PowerLineFrequency"</span><span class="p">,</span> <span class="n">powerlinefrequency</span><span class="p">),</span>
         <span class="p">(</span><span class="s2">"SamplingFrequency"</span><span class="p">,</span> <span class="n">sfreq</span><span class="p">),</span>
         <span class="p">(</span><span class="s2">"SoftwareFilters"</span><span class="p">,</span> <span class="s2">"n/a"</span><span class="p">),</span>
@@ -2457,9 +2458,12 @@
 <span class="sd">                   to FIFF.</span>
 
 <span class="sd">                 * ``mne-bids`` will infer the manufacturer information</span>
-<span class="sd">                   from the file extension. If your file format is non-standard</span>
-<span class="sd">                   for the manufacturer, please update the manufacturer field</span>
-<span class="sd">                   in the sidecars manually.</span>
+<span class="sd">                   from the file extension. CTF, KIT/Yokogawa and 4D Magnes</span>
+<span class="sd">                   MEG data are also recognized by their sensor coil types</span>
+<span class="sd">                   when stored in another format (e.g., FIF). If your file</span>
+<span class="sd">                   format is otherwise non-standard for the manufacturer,</span>
+<span class="sd">                   please update the manufacturer field in the sidecars</span>
+<span class="sd">                   manually.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -4533,7 +4537,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-12.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-22.
       <br/>
     
   </p>
