@@ -3059,6 +3059,29 @@ def test_malformed_events_tsv(tmp_path, col):
     assert list(kw["duration"]) == [0.0] and kw["extras"] == [{f"events_{col}": "left"}]
 
 
+@pytest.mark.parametrize(
+    "durations, unit, markers, expected",
+    [
+        ([16, 17], "s", False, [16, 17]),  # warns
+        ([16, 17], "ms", False, [0.016, 0.017]),
+        ([16, 17], "auto", False, [0.016, 0.017]),  # from the gaps between events
+        ([1, 1], "auto", True, [0.002, 0.002]),  # from the one-sample markers
+        ([1, 1], "auto", False, [1, 1]),
+    ],
+)
+def test_events_duration_unit(tmp_path, durations, unit, markers, expected):
+    """Durations in ms or samples are flagged, guessed and converted (gh-1727)."""
+    raw = mne.io.RawArray(np.zeros((1, 20000)), mne.create_info(1, 500.0, "eeg"))
+    if markers:
+        raw.set_annotations(mne.Annotations([0, 0.15], [0.002, 0.002], "marker"))
+    fname = tmp_path / "events.tsv"
+    fname.write_text(f"onset\tduration\n0\t{durations[0]}\n0.15\t{durations[1]}\n")
+    warns = pytest.warns(RuntimeWarning, match="milliseconds")
+    with warns if unit == "s" else nullcontext():
+        raw = _handle_events_reading(fname, raw, duration_unit=unit)[0]
+    assert_almost_equal(raw.annotations.duration, expected)
+
+
 def test_reserved_events_columns_keep_hed_and_existing_columns(tmp_path):
     """Renaming a reserved column keeps sidecar HED and never overwrites a column."""
     events_dict = {
