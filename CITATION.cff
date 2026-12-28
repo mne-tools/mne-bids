@@ -247,6 +247,7 @@ authors:
       family-names: Bajpai
     - given-names: Christian
       family-names: Brodbeck
+    - given-names: Anaya
     - given-names: Alexandre
       family-names: Gramfort
       affiliation: 'Université Paris-Saclay, Inria, CEA, Palaiseau, France'
@@ -340,6 +341,7 @@ preferred-citation:
       family-names: Larson
       affiliation: 'Institute for Learning and Brain Sciences, University of Washington, Seattle, WA, USA'
       orcid: 'https://orcid.org/0000-0003-4782-5360'
+    - given-names: Anaya
     - given-names: Alexandre
       family-names: Gramfort
       affiliation: 'Université Paris-Saclay, Inria, CEA, Palaiseau, France'

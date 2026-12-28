@@ -6,6 +6,7 @@
 .. _Amaia Benitez: https://github.com/AmaiaBA
 .. _Aman Jaiswal: https://github.com/AmanJaiswal1503
 .. _Anand Saini: https://github.com/anandsaini024
+.. _Anaya: https://github.com/cospan1602
 .. _Ariel Rokem: https://github.com/arokem
 .. _Arne Gottwald: https://github.com/waldie11
 .. _Austin Hurst: https://github.com/a-hurst
