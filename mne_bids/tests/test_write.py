@@ -37,6 +37,7 @@ from mne_bids import (
     get_entities_from_fname,
     get_entity_vals,
     make_dataset_description,
+    make_report,
     mark_channels,
     read_raw_bids,
     write,
@@ -50,8 +51,10 @@ from mne_bids.config import (
     BIDS_COORD_FRAME_DESCRIPTIONS,
     CURRYREADER_VERSION,
     EEGLABIO_VERSION,
+    MEG_SYSTEM_MANUFACTURERS,
     PYBV_VERSION,
     REFERENCES,
+    meg_manufacturers,
 )
 from mne_bids.copyfiles import _kit_marker_acq_label
 from mne_bids.path import _find_matching_sidecar, _parse_ext
@@ -1132,7 +1135,7 @@ def test_fif_exci(tmp_path):
 @pytest.mark.parametrize(
     "system, manufacturer",
     [
-        ("Neuromag", "Elekta"),
+        ("Neuromag", "Neuromag/Elekta/Megin"),
         ("KIT", "KIT/Yokogawa"),
         ("CTF", "CTF"),
     ],
@@ -1159,6 +1162,45 @@ def test_fif_manufacturer(system, manufacturer, tmp_path):
         bids_path.copy().update(suffix="meg", extension=".json").fpath.read_text()
     )
     assert sidecar["Manufacturer"] == manufacturer
+
+
+# Restricted keywords for the Manufacturer field of *_meg.json, from
+# https://bids-specification.readthedocs.io/en/stable/appendices/meg-systems.html
+# (the keyword list says "KIT/Yokogawa/Ricoh", the system table "KIT/Yokogawa")
+BIDS_MEG_MANUFACTURERS = {
+    "CTF",
+    "Neuromag/Elekta/Megin",
+    "BTi/4D",
+    "KIT/Yokogawa",
+    "KIT/Yokogawa/Ricoh",
+    "KRISS",
+    "ITAB",
+    "Aalto/MEG-MRI",
+    "Other",
+}
+
+
+def test_meg_manufacturers_are_bids_keywords():
+    """Test that every MEG Manufacturer we write is a BIDS keyword (gh-1760)."""
+    written = set(meg_manufacturers.values()) | set(MEG_SYSTEM_MANUFACTURERS.values())
+    assert written <= BIDS_MEG_MANUFACTURERS, written - BIDS_MEG_MANUFACTURERS
+
+
+def test_fif_manufacturer_keyword_and_legacy_value(tmp_path):
+    """Test the FIF Manufacturer keyword and reading the legacy value (gh-1760)."""
+    raw = _make_parallel_raw("01")
+    bids_path = BIDSPath(subject="01", task="rest", datatype="meg", root=tmp_path)
+    write_raw_bids(raw, bids_path, allow_preload=True, format="FIF", verbose=False)
+    sidecar_path = bids_path.copy().update(suffix="meg", extension=".json")
+    sidecar = json.loads(sidecar_path.fpath.read_text(encoding="utf-8"))
+    assert sidecar["Manufacturer"] == "Neuromag/Elekta/Megin"
+
+    # datasets written by earlier MNE-BIDS versions use "Elekta" and must still work
+    update_sidecar_json(sidecar_path, {"Manufacturer": "Elekta"})
+    raw_read = read_raw_bids(bids_path, verbose=False)
+    assert raw_read.ch_names == raw.ch_names
+    report = " ".join(make_report(tmp_path).split())
+    assert "an MEG system (Elekta)" in report
 
 
 @testing.requires_testing_data

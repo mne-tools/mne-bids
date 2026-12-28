@@ -105,12 +105,14 @@ UNITS_BIDS_TO_FIFF_MAP = {
     "arbitrary": FIFF.FIFF_UNIT_NONE,
 }
 
+# Manufacturer names follow the restricted keywords in the BIDS MEG systems appendix:
+# https://bids-specification.readthedocs.io/en/stable/appendices/meg-systems.html
 meg_manufacturers = {
     ".con": "KIT/Yokogawa",
     ".ds": "CTF",
-    ".fif": "Elekta",
+    ".fif": "Neuromag/Elekta/Megin",
     ".meg4": "CTF",
-    ".pdf": "4D Magnes",
+    ".pdf": "BTi/4D",
     ".sqd": "KIT/Yokogawa",
 }
 
@@ -287,8 +289,8 @@ MANUFACTURERS.update(nirs_manufacturers)
 MEG_SYSTEM_MANUFACTURERS = {
     "CTF_275": "CTF",
     "KIT": "KIT/Yokogawa",
-    "Magnes_2500wh": "4D Magnes",
-    "Magnes_3600wh": "4D Magnes",
+    "Magnes_2500wh": "BTi/4D",
+    "Magnes_3600wh": "BTi/4D",
 }
 
 # List of synthetic channels by manufacturer that are to be excluded from the

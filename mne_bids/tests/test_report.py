@@ -49,7 +49,7 @@ conforms to BIDS version {BIDS_VERSION}.
 This report was generated with MNE-BIDS (https://doi.org/10.21105/joss.01896).
 The dataset consists of 1 participants (sex were all unknown; handedness were
 all unknown; ages all unknown) and 1 recording sessions: 01. Data was recorded
-using an MEG system (Elekta) sampled at 300.31 Hz with line noise at
+using an MEG system (Neuromag/Elekta/Megin) sampled at 300.31 Hz with line noise at
 60.0 Hz. The following software filters were applied during recording:
 SpatialCompensation. There was 1 scan in total. Recording durations ranged from
 20.0 to 20.0 seconds (mean = 20.0, std = 0.0), for a total of 20.0 seconds of
@@ -84,7 +84,7 @@ conforms to BIDS version {BIDS_VERSION}.
 This report was generated with MNE-BIDS (https://doi.org/10.21105/joss.01896).
 The dataset consists of 1 participants (sex were all unknown; handedness were
 all unknown; ages all unknown) and 1 recording sessions: 01. Data was recorded
-using an MEG system (Elekta) sampled at 300.31 Hz with line noise at
+using an MEG system (Neuromag/Elekta/Megin) sampled at 300.31 Hz with line noise at
 60.0 Hz. The following software filters were applied during recording:
 SpatialCompensation. There was 1 scan in total. Recording durations ranged from
 20.0 to 20.0 seconds (mean = 20.0, std = 0.0), for a total of 20.0 seconds of
