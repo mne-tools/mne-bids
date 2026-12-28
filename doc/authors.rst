@@ -8,6 +8,7 @@
 .. _Anand Saini: https://github.com/anandsaini024
 .. _Ariel Rokem: https://github.com/arokem
 .. _Arne Gottwald: https://github.com/waldie11
+.. _Ashish Simon Rattan: https://github.com/ashishsimonrattan
 .. _Austin Hurst: https://github.com/a-hurst
 .. _Berk Gerçek: https://github.com/berkgercek
 .. _Bruno Aristimunha: https://github.com/bruAristimunha
