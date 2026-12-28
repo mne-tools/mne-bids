@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert eyetracking data to BIDS Format &#8212; MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</title>
+    <title>Convert eyetracking data to BIDS Format &#8212; MNE-BIDS 0.22.0.dev5+g93b00b07a documentation</title>
   
   
   
@@ -25,9 +25,9 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -37,13 +37,13 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../_static/style.css?v=81d8d220" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=0f62f30b"></script>
+    <script src="../_static/documentation_options.js?v=af7c91c4"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -68,7 +68,7 @@
             </script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/convert_eyetracking_to_bids';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mne.tools/mne-bids/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev4+gb5903efaf" />
+  <meta name="docsearch:version" content="0.22.0.dev5+g93b00b07a" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -109,7 +109,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../search.html"
@@ -124,7 +125,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -155,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev4+gb5903efaf documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev5+g93b00b07a documentation</p>
   
 </a></div>
     
@@ -221,10 +222,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -252,15 +253,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -297,10 +298,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -410,15 +411,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -741,9 +742,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e"
+<tr class="mne-repr-section-header general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d"
      title="Hide section"
-    onclick="toggleVisibility('general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e')">
+    onclick="toggleVisibility('general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -755,7 +756,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e ">
+<tr class="repr-element general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d ">
     <td class="mne-repr-section-toggle"></td>
     <td>Filename(s)</td>
     <td>
@@ -766,26 +767,26 @@ this file apply (plus whatever default styling the IDE applies).
     </td>
 </tr>
 
-<tr class="repr-element general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e ">
+<tr class="repr-element general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d ">
     <td class="mne-repr-section-toggle"></td>
     <td>MNE object type</td>
     <td>RawEyelink</td>
 </tr>
-<tr class="repr-element general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e ">
+<tr class="repr-element general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d ">
     <td class="mne-repr-section-toggle"></td>
     <td>Measurement date</td>
 
     <td>2022-03-10 at 11:38:16 UTC</td>
 
 </tr>
-<tr class="repr-element general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e ">
+<tr class="repr-element general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d ">
     <td class="mne-repr-section-toggle"></td>
     <td>Participant</td>
 
     <td>Unknown</td>
 
 </tr>
-<tr class="repr-element general-d8870c2f-2692-4d1d-a9dd-d1eb9b94b39e ">
+<tr class="repr-element general-1a4249b7-fd3d-4c36-b69b-ffafdc4dde3d ">
     <td class="mne-repr-section-toggle"></td>
     <td>Experimenter</td>
 
@@ -800,9 +801,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header acquisition-7f66520e-d433-44e5-bc10-9829badd1b84"
+<tr class="mne-repr-section-header acquisition-b82b1e2f-45ae-410e-a4e6-aa680d014c5f"
      title="Hide section"
-    onclick="toggleVisibility('acquisition-7f66520e-d433-44e5-bc10-9829badd1b84')">
+    onclick="toggleVisibility('acquisition-b82b1e2f-45ae-410e-a4e6-aa680d014c5f')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -814,7 +815,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element acquisition-7f66520e-d433-44e5-bc10-9829badd1b84 ">
+<tr class="repr-element acquisition-b82b1e2f-45ae-410e-a4e6-aa680d014c5f ">
     <td class="mne-repr-section-toggle"></td>
     <td>Duration</td>
     <td>00:01:01 (HH:MM:SS)</td>
@@ -827,14 +828,14 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="repr-element acquisition-7f66520e-d433-44e5-bc10-9829badd1b84 ">
+<tr class="repr-element acquisition-b82b1e2f-45ae-410e-a4e6-aa680d014c5f ">
     <td class="mne-repr-section-toggle"></td>
     <td>Sampling frequency</td>
     <td>500.00 Hz</td>
 </tr>
 
 
-<tr class="repr-element acquisition-7f66520e-d433-44e5-bc10-9829badd1b84 ">
+<tr class="repr-element acquisition-b82b1e2f-45ae-410e-a4e6-aa680d014c5f ">
     <td class="mne-repr-section-toggle"></td>
     <td>Time points</td>
     <td>30,236</td>
@@ -849,9 +850,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header channels-6e530778-d7fd-49cc-9cd8-c40c01fa7acc"
+<tr class="mne-repr-section-header channels-97d20f71-7794-4291-aef9-51bbf03a49ac"
      title="Hide section"
-    onclick="toggleVisibility('channels-6e530778-d7fd-49cc-9cd8-c40c01fa7acc')">
+    onclick="toggleVisibility('channels-97d20f71-7794-4291-aef9-51bbf03a49ac')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -864,7 +865,7 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="repr-element channels-6e530778-d7fd-49cc-9cd8-c40c01fa7acc ">
+<tr class="repr-element channels-97d20f71-7794-4291-aef9-51bbf03a49ac ">
     <td class="mne-repr-section-toggle"></td>
     <td>Eye-tracking (Gaze position)</td>
     <td>
@@ -877,7 +878,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-6e530778-d7fd-49cc-9cd8-c40c01fa7acc ">
+<tr class="repr-element channels-97d20f71-7794-4291-aef9-51bbf03a49ac ">
     <td class="mne-repr-section-toggle"></td>
     <td>Eye-tracking (Pupil size)</td>
     <td>
@@ -890,7 +891,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-6e530778-d7fd-49cc-9cd8-c40c01fa7acc ">
+<tr class="repr-element channels-97d20f71-7794-4291-aef9-51bbf03a49ac ">
     <td class="mne-repr-section-toggle"></td>
     <td>Head & sensor digitization</td>
 
@@ -905,9 +906,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header filters-3306fd5e-8940-492a-b557-c3ebd0d14031"
+<tr class="mne-repr-section-header filters-66855056-a6aa-49f2-ba81-3f5805cfc22a"
      title="Hide section"
-    onclick="toggleVisibility('filters-3306fd5e-8940-492a-b557-c3ebd0d14031')">
+    onclick="toggleVisibility('filters-66855056-a6aa-49f2-ba81-3f5805cfc22a')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -919,14 +920,14 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element filters-3306fd5e-8940-492a-b557-c3ebd0d14031 ">
+<tr class="repr-element filters-66855056-a6aa-49f2-ba81-3f5805cfc22a ">
     <td class="mne-repr-section-toggle"></td>
     <td>Highpass</td>
     <td>0.00 Hz</td>
 </tr>
 
 
-<tr class="repr-element filters-3306fd5e-8940-492a-b557-c3ebd0d14031 ">
+<tr class="repr-element filters-66855056-a6aa-49f2-ba81-3f5805cfc22a ">
     <td class="mne-repr-section-toggle"></td>
     <td>Lowpass</td>
     <td>250.00 Hz</td>
@@ -995,33 +996,33 @@ demonstrate how BIDS stores the units.</p>
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Converted ['xpos_left', 'ypos_left', 'xpos_right', 'ypos_right'] to radians.
 Writing eyetracking data to physio.tsv files.
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json'...
 Used Annotations descriptions: ['blink', 'fixation', 'saccade']
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physioevents.tsv.gz'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physioevents.json'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.tsv.gz'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physioevents.tsv.gz'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physioevents.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.tsv.gz'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.json'...
 Used Annotations descriptions: ['blink', 'fixation', 'saccade']
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physioevents.tsv.gz'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physioevents.json'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.json'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/README'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/participants.tsv'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/participants.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physioevents.tsv.gz'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physioevents.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye2_physio.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/README'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/participants.tsv'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/participants.json'...
 Writing of electrodes.tsv is not supported for data type "beh". Skipping ...
 The provided raw data contains annotations, but you did not pass an "event_id" mapping from annotation descriptions to event codes. We will generate arbitrary event codes. To specify custom event codes, please pass "event_id".
 Used Annotations descriptions: ['start/block', 'trigger: 110', 'trigger: 116', 'trigger: 200', 'trigger: 201', 'trigger: 202', 'trigger: 203', 'trigger: 204', 'trigger: 211', 'trigger: 222', 'trigger: 233']
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_events.tsv'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_events.json'...
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/dataset_description.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_events.tsv'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_events.json'...
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/dataset_description.json'...
 Copying data files to sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz
-Writing '/tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
-Wrote /tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/sub-01_ses-01_scans.tsv entry with beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz.
+Writing '/tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
+Wrote /tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/sub-01_ses-01_scans.tsv entry with beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz.
 
 BIDSPath(
-root: /tmp/mne_bids_eyetrack_g4iutevn
+root: /tmp/mne_bids_eyetrack_yj_qpbk9
 datatype: beh
 basename: sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz)
 </pre></div>
@@ -1029,7 +1030,7 @@ basename: sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.tsv.gz)
 <p>Inspect the generated BIDS directory tree.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-function reference internal" href="../generated/mne_bids.print_dir_tree.html#mne_bids.print_dir_tree" title="mne_bids.print_dir_tree"><span class="n">print_dir_tree</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">bids_root</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>|mne_bids_eyetrack_g4iutevn/
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>|mne_bids_eyetrack_yj_qpbk9/
 |--- README
 |--- dataset_description.json
 |--- participants.json
@@ -1060,7 +1061,7 @@ angle.”</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">Filepath: </span><span class="si">{</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">eye1_json</span></a><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pprint sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/pprint.html#pprint.pprint" title="pprint.pprint"><span class="n">pprint</span></a><span class="p">(</span><a class="sphx-glr-backref-module-json sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/json.html#json.loads" title="json.loads"><span class="n">json</span><span class="o">.</span><span class="n">loads</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-method reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path.read_text" title="pathlib.Path.read_text"><span class="n">eye1_json</span><span class="o">.</span><span class="n">read_text</span></a><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Filepath: /tmp/mne_bids_eyetrack_g4iutevn/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Filepath: /tmp/mne_bids_eyetrack_yj_qpbk9/sub-01/ses-01/beh/sub-01_ses-01_task-eyetrack_run-01_recording-eye1_physio.json
 { 'AverageCalibrationError': 0.3,
   'CalibrationCount': 1,
   'CalibrationDistance': 0.9,
@@ -1296,9 +1297,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9"
+<tr class="mne-repr-section-header general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339"
      title="Hide section"
-    onclick="toggleVisibility('general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9')">
+    onclick="toggleVisibility('general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -1310,7 +1311,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9 ">
+<tr class="repr-element general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Filename(s)</td>
     <td>
@@ -1321,26 +1322,26 @@ this file apply (plus whatever default styling the IDE applies).
     </td>
 </tr>
 
-<tr class="repr-element general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9 ">
+<tr class="repr-element general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339 ">
     <td class="mne-repr-section-toggle"></td>
     <td>MNE object type</td>
     <td>RawEyelink</td>
 </tr>
-<tr class="repr-element general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9 ">
+<tr class="repr-element general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Measurement date</td>
 
     <td>2023-06-29 at 20:07:21 UTC</td>
 
 </tr>
-<tr class="repr-element general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9 ">
+<tr class="repr-element general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Participant</td>
 
     <td>Unknown</td>
 
 </tr>
-<tr class="repr-element general-967bdfbf-d3f1-40f9-8883-ce9bc83e3ec9 ">
+<tr class="repr-element general-54fda9dc-b67a-4f23-8d07-e87b3ffd1339 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Experimenter</td>
 
@@ -1355,9 +1356,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header acquisition-be24f986-6af0-47d6-aa12-eaf38e722154"
+<tr class="mne-repr-section-header acquisition-3f616764-b0ad-4ccd-a50f-f711774075f8"
      title="Hide section"
-    onclick="toggleVisibility('acquisition-be24f986-6af0-47d6-aa12-eaf38e722154')">
+    onclick="toggleVisibility('acquisition-3f616764-b0ad-4ccd-a50f-f711774075f8')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -1369,7 +1370,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element acquisition-be24f986-6af0-47d6-aa12-eaf38e722154 ">
+<tr class="repr-element acquisition-3f616764-b0ad-4ccd-a50f-f711774075f8 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Duration</td>
     <td>00:02:23 (HH:MM:SS)</td>
@@ -1382,14 +1383,14 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="repr-element acquisition-be24f986-6af0-47d6-aa12-eaf38e722154 ">
+<tr class="repr-element acquisition-3f616764-b0ad-4ccd-a50f-f711774075f8 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Sampling frequency</td>
     <td>1000.00 Hz</td>
 </tr>
 
 
-<tr class="repr-element acquisition-be24f986-6af0-47d6-aa12-eaf38e722154 ">
+<tr class="repr-element acquisition-3f616764-b0ad-4ccd-a50f-f711774075f8 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Time points</td>
     <td>142,933</td>
@@ -1404,9 +1405,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a"
+<tr class="mne-repr-section-header channels-2a234df5-2ba5-421e-9cec-6421f0558d24"
      title="Hide section"
-    onclick="toggleVisibility('channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a')">
+    onclick="toggleVisibility('channels-2a234df5-2ba5-421e-9cec-6421f0558d24')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -1419,7 +1420,7 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="repr-element channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a ">
+<tr class="repr-element channels-2a234df5-2ba5-421e-9cec-6421f0558d24 ">
     <td class="mne-repr-section-toggle"></td>
     <td>misc</td>
     <td>
@@ -1432,7 +1433,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a ">
+<tr class="repr-element channels-2a234df5-2ba5-421e-9cec-6421f0558d24 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Stimulus</td>
     <td>
@@ -1445,7 +1446,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a ">
+<tr class="repr-element channels-2a234df5-2ba5-421e-9cec-6421f0558d24 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Eye-tracking (Gaze position)</td>
     <td>
@@ -1458,7 +1459,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a ">
+<tr class="repr-element channels-2a234df5-2ba5-421e-9cec-6421f0558d24 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Eye-tracking (Pupil size)</td>
     <td>
@@ -1471,7 +1472,7 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element channels-2f4a38db-c7ee-45d3-a973-e572f7c13f4a ">
+<tr class="repr-element channels-2a234df5-2ba5-421e-9cec-6421f0558d24 ">
     <td class="mne-repr-section-toggle"></td>
     <td>Head & sensor digitization</td>
 
@@ -1486,9 +1487,9 @@ this file apply (plus whatever default styling the IDE applies).
 
 
 
-<tr class="mne-repr-section-header filters-75706974-3d30-4992-9ac3-8d50b2bb8c18"
+<tr class="mne-repr-section-header filters-5a0afe59-b7f5-4133-bfad-04b98acf794c"
      title="Hide section"
-    onclick="toggleVisibility('filters-75706974-3d30-4992-9ac3-8d50b2bb8c18')">
+    onclick="toggleVisibility('filters-5a0afe59-b7f5-4133-bfad-04b98acf794c')">
     <th class="mne-repr-section-toggle">
         <button >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
@@ -1500,14 +1501,14 @@ this file apply (plus whatever default styling the IDE applies).
 </tr>
 
 
-<tr class="repr-element filters-75706974-3d30-4992-9ac3-8d50b2bb8c18 ">
+<tr class="repr-element filters-5a0afe59-b7f5-4133-bfad-04b98acf794c ">
     <td class="mne-repr-section-toggle"></td>
     <td>Highpass</td>
     <td>0.00 Hz</td>
 </tr>
 
 
-<tr class="repr-element filters-75706974-3d30-4992-9ac3-8d50b2bb8c18 ">
+<tr class="repr-element filters-5a0afe59-b7f5-4133-bfad-04b98acf794c ">
     <td class="mne-repr-section-toggle"></td>
     <td>Lowpass</td>
     <td>500.00 Hz</td>
@@ -1561,12 +1562,12 @@ Event IDs: [1]
 </span>    <span class="n">verbose</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">error</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/home/circleci/mne_bids_env/lib/python3.14/site-packages/pybv/io.py:687: UserWarning: Encountered unsupported non-voltage units: n/a
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/home/circleci/mne_bids_env/lib/python3.14/site-packages/pybv/io.py:789: UserWarning: Encountered unsupported non-voltage units: n/a
 Note that the BrainVision format specification supports only µV.
   warn(msg)
 
 BIDSPath(
-root: /tmp/mne_bids_eyetrack_eeg__djda1yn
+root: /tmp/mne_bids_eyetrack_eeg_dtxg9h8b
 datatype: eeg
 basename: sub-01_ses-01_task-plr_run-01_eeg.vhdr)
 </pre></div>
@@ -1575,7 +1576,7 @@ basename: sub-01_ses-01_task-plr_run-01_eeg.vhdr)
 eyetracking <code class="docutils literal notranslate"><span class="pre">*_physio</span></code> files in the same modality folder.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-function reference internal" href="../generated/mne_bids.print_dir_tree.html#mne_bids.print_dir_tree" title="mne_bids.print_dir_tree"><span class="n">print_dir_tree</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">bids_root_simultaneous</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>|mne_bids_eyetrack_eeg__djda1yn/
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>|mne_bids_eyetrack_eeg_dtxg9h8b/
 |--- README
 |--- dataset_description.json
 |--- participants.json
@@ -1606,7 +1607,7 @@ eyegaze channels are ‘pixel’, meaning these data are ‘pixel-on-screen’ c
 </span><a class="sphx-glr-backref-module-shutil sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/shutil.html#shutil.rmtree" title="shutil.rmtree"><span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">bids_root</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-shutil sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/shutil.html#shutil.rmtree" title="shutil.rmtree"><span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">bids_root_simultaneous</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Filepath: /tmp/mne_bids_eyetrack_eeg__djda1yn/sub-01/ses-01/eeg/sub-01_ses-01_task-plr_run-01_recording-eye1_physio.json
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Filepath: /tmp/mne_bids_eyetrack_eeg_dtxg9h8b/sub-01/ses-01/eeg/sub-01_ses-01_task-plr_run-01_recording-eye1_physio.json
 { 'AverageCalibrationError': 0.71,
   'CalibrationCount': 1,
   'CalibrationDistance': 0.9,
@@ -1635,7 +1636,7 @@ eyegaze channels are ‘pixel’, meaning these data are ‘pixel-on-screen’ c
                     'Units': 'pixel'}}
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.717 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.286 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-convert-eyetracking-to-bids-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/5f44b58a2aaa7f40479077007fc2cd23/convert_eyetracking_to_bids.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">convert_eyetracking_to_bids.ipynb</span></code></a></p>
@@ -1718,9 +1719,9 @@ eyegaze channels are ‘pixel’, meaning these data are ‘pixel-on-screen’ c
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1731,7 +1732,7 @@ eyegaze channels are ‘pixel’, meaning these data are ‘pixel-on-screen’ c
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-22.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-28.
       <br/>
     
   </p>
@@ -1753,7 +1754,7 @@ eyegaze channels are ‘pixel’, meaning these data are ‘pixel-on-screen’ c
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>
