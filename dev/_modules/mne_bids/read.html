@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.read &#8212; MNE-BIDS 0.22.0.dev6+gf33a50179 documentation</title>
+    <title>mne_bids.read &#8212; MNE-BIDS 0.22.0.dev7+g49d6b4c79 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=f4576b4c"></script>
+    <script src="../../_static/documentation_options.js?v=5e91deec"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev6+gf33a50179" />
+  <meta name="docsearch:version" content="0.22.0.dev7+g49d6b4c79" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -153,7 +153,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev6+gf33a50179 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev7+g49d6b4c79 documentation</p>
   
 </a></div>
     
@@ -604,24 +604,18 @@
         <span class="s2">".snirf"</span><span class="p">,</span>
         <span class="s2">".cdt"</span><span class="p">,</span>
         <span class="s2">".mefd"</span><span class="p">,</span>
+        <span class="s2">".nwb"</span><span class="p">,</span>
     <span class="p">]:</span>
-        <span class="c1"># MEF3 directory-based format requires MNE &gt;= 1.12.</span>
-        <span class="k">if</span> <span class="n">ext</span> <span class="o">==</span> <span class="s2">".mefd"</span> <span class="ow">and</span> <span class="n">ext</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">reader</span><span class="p">:</span>
+        <span class="c1"># These readers need a newer MNE-Python than we require</span>
+        <span class="k">if</span> <span class="n">ext</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">reader</span><span class="p">:</span>
+            <span class="n">version</span> <span class="o">=</span> <span class="p">{</span><span class="s2">".mefd"</span><span class="p">:</span> <span class="s2">"1.12"</span><span class="p">,</span> <span class="s2">".nwb"</span><span class="p">:</span> <span class="s2">"1.14"</span><span class="p">}[</span><span class="n">ext</span><span class="p">]</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'Got "</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s1">" as extension. MEF3 support requires '</span>
-                <span class="sa">f</span><span class="s2">"MNE-Python &gt;= 1.12. Please upgrade MNE-Python to use "</span>
+                <span class="sa">f</span><span class="s1">'Got "</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s1">" as extension. Reading it requires '</span>
+                <span class="sa">f</span><span class="s2">"MNE-Python &gt;= </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">. Please upgrade MNE-Python to use "</span>
                 <span class="sa">f</span><span class="s2">"this format."</span>
             <span class="p">)</span>
         <span class="n">raw_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">raw_path</span><span class="p">)</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">reader</span><span class="p">[</span><span class="n">ext</span><span class="p">](</span><span class="n">raw_path</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-
-    <span class="c1"># NWB is allowed, but not yet implemented</span>
-    <span class="k">elif</span> <span class="n">ext</span> <span class="o">==</span> <span class="s2">".nwb"</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s1">'Got "</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s1">" as extension. This is an allowed '</span>
-            <span class="sa">f</span><span class="s2">"extension but there is no IO support for this "</span>
-            <span class="sa">f</span><span class="s2">"file format yet."</span>
-        <span class="p">)</span>
 
     <span class="c1"># No supported data found ...</span>
     <span class="c1"># ---------------------------</span>
