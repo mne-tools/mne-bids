@@ -1215,7 +1215,9 @@ def test_find_matching_sidecar_inherit(tmp_path, root):
     assert bp.find_matching_sidecar(candidates=candidates) == expected[-1]
     # electrodes and coordsystem carry a space entity that the recording lacks
     electrodes = f"{ds}/sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv"
-    candidates += [electrodes, f"{ds}/sub-01/eeg/sub-01_space-CapTrak_eeg.json"]
+    coordsystem = electrodes.replace("electrodes.tsv", "coordsystem.json")
+    sidecar = electrodes.replace("electrodes.tsv", "eeg.json")
+    candidates += [electrodes, coordsystem, sidecar]
     assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
     assert bp.find_matching_sidecar(
         "electrodes", inherit=True, candidates=candidates
