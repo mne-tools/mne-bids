@@ -19,6 +19,7 @@ Version 0.22 (unreleased)
 
 The following authors contributed for the first time. Thank you so much! 🤩
 
+* `Christian Brodbeck`_
 * `Varun Bajpai`_
 
 The following authors had contributed before. Thank you for sticking around! 🤘
@@ -47,11 +48,13 @@ Detailed list of changes
 ^^^^^^^^^^^^
 
 - Fix :attr:`mne_bids.BIDSPath.fpath` looking in the wrong folder, or raising "No electrophysiological data found", for a suffix such as ``T1w`` when ``datatype`` is not set, by `Bruno Aristimunha`_ (:gh:`1738`)
+- :func:`mne_bids.write_raw_bids` now writes the correct ``Manufacturer`` to the MEG sidecar for CTF, KIT/Yokogawa and 4D Magnes data written with ``format="FIF"`` (recognized by the sensor coil types) instead of ``"Elekta"``, by `Christian Brodbeck`_ (:gh:`1765`)
+- :func:`mne_bids.write_raw_bids` no longer fails with a ``TypeError`` for KIT/Yokogawa data stored as FIF, by `Christian Brodbeck`_ (:gh:`1765`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^
 
-- None yet
+- :func:`mne_bids.read_raw_bids` now reads ``participants.tsv`` through the same cached parser as :func:`mne_bids.read_participants`, and the tests read it with the public function, by `Bruno Aristimunha`_ (:gh:`1756`)
 
 :doc:`Find out what was new in previous releases <whats_new_previous_releases>`
