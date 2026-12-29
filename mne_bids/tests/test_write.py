@@ -1129,6 +1129,38 @@ def test_fif_exci(tmp_path):
     assert raw.info["chs"][0]["kind"] == FIFF.FIFFV_EXCI_CH
 
 
+@pytest.mark.parametrize(
+    "system, manufacturer",
+    [
+        ("Neuromag", "Elekta"),
+        ("KIT", "KIT/Yokogawa"),
+        ("CTF", "CTF"),
+    ],
+)
+@testing.requires_testing_data
+def test_fif_manufacturer(system, manufacturer, tmp_path):
+    """Test that the manufacturer of MEG data converted to FIF is inferred."""
+    if system == "Neuromag":
+        raw = _read_raw_fif(base_path / "tests" / "data" / "test_raw.fif")
+    elif system == "KIT":
+        raw = _read_raw_kit(base_path / "kit" / "tests" / "data" / "test.sqd")
+    else:
+        raw = _read_raw_ctf(data_path / "CTF" / "testdata_ctf.ds")
+        # the compensation grade is stored in the coil type
+        raw.apply_gradient_compensation(3)
+    raw.info["line_freq"] = 60
+    raw.crop(0, 1).load_data()
+
+    bids_path = _bids_path.copy().update(root=tmp_path, datatype="meg")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        write_raw_bids(raw, bids_path, allow_preload=True, format="FIF", verbose=False)
+    sidecar = json.loads(
+        bids_path.copy().update(suffix="meg", extension=".json").fpath.read_text()
+    )
+    assert sidecar["Manufacturer"] == manufacturer
+
+
 @testing.requires_testing_data
 def test_kit(_bids_validate, tmp_path):
     """Test functionality of the write_raw_bids conversion for KIT data."""
