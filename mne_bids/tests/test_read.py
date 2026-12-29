@@ -161,9 +161,8 @@ def _write_parallel_dataset(root, *, subject, run):
 
 def _parallel_read_participants(root, expected_ids):
     """Read participants.tsv in a multiprocessing worker."""
-    participants_path = Path(root) / "participants.tsv"
-    participants = _from_tsv(participants_path)
-    assert set(participants["participant_id"]) == set(expected_ids)
+    participants = read_participants(Path(root) / "participants.tsv")
+    assert set(participants) == set(expected_ids)
 
 
 def _parallel_read_scans(root, expected_filenames):
@@ -326,11 +325,10 @@ def test_parallel_participants_multiprocess(tmp_path):
     for subject in subjects:
         _write_parallel_dataset(str(bids_root), subject=subject, run="01")
 
-    expected_ids = [f"sub-{subject}" for subject in subjects]
     processes = []
     for _ in range(len(subjects) // 10):  # spawn a few processes
         proc = mp.Process(
-            target=_parallel_read_participants, args=(str(bids_root), expected_ids)
+            target=_parallel_read_participants, args=(str(bids_root), subjects)
         )
         proc.start()
         processes.append(proc)
@@ -341,8 +339,7 @@ def test_parallel_participants_multiprocess(tmp_path):
 
     participants_path = bids_root / "participants.tsv"
     assert participants_path.exists()
-    participants = _from_tsv(participants_path)
-    assert set(participants["participant_id"]) == set(expected_ids)
+    assert set(read_participants(participants_path)) == set(subjects)
     sh.rmtree(bids_root, ignore_errors=True)
 
 
