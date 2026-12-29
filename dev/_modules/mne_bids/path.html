@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev5+g93b00b07a documentation</title>
+    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev6+gf33a50179 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=af7c91c4"></script>
+    <script src="../../_static/documentation_options.js?v=f4576b4c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev5+g93b00b07a" />
+  <meta name="docsearch:version" content="0.22.0.dev6+gf33a50179" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -153,7 +153,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev5+g93b00b07a documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev6+gf33a50179 documentation</p>
   
 </a></div>
     
@@ -542,6 +542,7 @@
     <span class="n">ALLOWED_SPACES</span><span class="p">,</span>
     <span class="n">ENTITY_VALUE_TYPE</span><span class="p">,</span>
     <span class="n">EPHY_ALLOWED_DATATYPES</span><span class="p">,</span>
+    <span class="n">SUFFIX_TO_DATATYPE</span><span class="p">,</span>
     <span class="n">_get_readers</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -2225,7 +2226,9 @@
     <span class="n">basename</span><span class="p">,</span> <span class="n">bids_root</span> <span class="o">=</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">basename</span><span class="p">,</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">root</span>
 
     <span class="k">if</span> <span class="n">datatype</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">datatype</span> <span class="o">=</span> <span class="n">_infer_datatype</span><span class="p">(</span><span class="n">root</span><span class="o">=</span><span class="n">bids_root</span><span class="p">,</span> <span class="n">sub</span><span class="o">=</span><span class="n">sub</span><span class="p">,</span> <span class="n">ses</span><span class="o">=</span><span class="n">ses</span><span class="p">)</span>
+        <span class="n">datatype</span> <span class="o">=</span> <span class="n">SUFFIX_TO_DATATYPE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">bids_path</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_infer_datatype</span><span class="p">(</span>
+            <span class="n">root</span><span class="o">=</span><span class="n">bids_root</span><span class="p">,</span> <span class="n">sub</span><span class="o">=</span><span class="n">sub</span><span class="p">,</span> <span class="n">ses</span><span class="o">=</span><span class="n">ses</span>
+        <span class="p">)</span>
 
     <span class="c1"># Same as BIDSPath(...).directory, but without paying for entity validation</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
@@ -4124,7 +4127,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-28.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-29.
       <br/>
     
   </p>
