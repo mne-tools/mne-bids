@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Anonymizing a BIDS dataset &#8212; MNE-BIDS 0.22.0.dev8+g68b50f5df documentation</title>
+    <title>Anonymizing a BIDS dataset &#8212; MNE-BIDS 0.22.0.dev9+g784fc7573 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=da318a7c"></script>
+    <script src="../_static/documentation_options.js?v=bded035c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -87,7 +87,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev8+g68b50f5df" />
+  <meta name="docsearch:version" content="0.22.0.dev9+g784fc7573" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -157,7 +157,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev8+g68b50f5df documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev9+g784fc7573 documentation</p>
   
 </a></div>
     
@@ -669,7 +669,7 @@ Determining "daysback" for anonymization.
     Input:  /home/circleci/mne_data/MNE-sample-data-bids-anonymize
     Output: /home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon
 
-Shifting recording dates by 32077 days (87.9 years).
+Shifting recording dates by 29918 days (82.0 years).
 Using the following subject ID anonymization mapping:
 
     sub-ABC123 → sub-1
@@ -677,10 +677,10 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/5 [00:00&lt;?,       ?it/s]
- 20%|██        | Anonymizing : 1/5 [00:00&lt;00:00,   10.92it/s]
- 40%|████      | Anonymizing : 2/5 [00:00&lt;00:01,    2.60it/s]
-100%|██████████| Anonymizing : 5/5 [00:00&lt;00:00,    5.16it/s]
-100%|██████████| Anonymizing : 5/5 [00:00&lt;00:00,    5.08it/s]
+ 20%|██        | Anonymizing : 1/5 [00:00&lt;00:00,    9.29it/s]
+ 40%|████      | Anonymizing : 2/5 [00:00&lt;00:01,    2.48it/s]
+ 60%|██████    | Anonymizing : 3/5 [00:01&lt;00:00,    2.94it/s]
+100%|██████████| Anonymizing : 5/5 [00:01&lt;00:00,    4.92it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 </pre></div>
 </div>
@@ -708,12 +708,12 @@ dataset.</p>
 |--------- sub-1_task-audiovisual_meg.fif
 |--------- sub-1_task-audiovisual_meg.json
 |--- sub-emptyroom/
-|------ ses-19150209/
-|--------- sub-emptyroom_ses-19150209_scans.tsv
+|------ ses-19210107/
+|--------- sub-emptyroom_ses-19210107_scans.tsv
 |--------- meg/
-|------------ sub-emptyroom_ses-19150209_task-noise_channels.tsv
-|------------ sub-emptyroom_ses-19150209_task-noise_meg.fif
-|------------ sub-emptyroom_ses-19150209_task-noise_meg.json
+|------------ sub-emptyroom_ses-19210107_task-noise_channels.tsv
+|------------ sub-emptyroom_ses-19210107_task-noise_meg.fif
+|------------ sub-emptyroom_ses-19210107_task-noise_meg.json
 </pre></div>
 </div>
 <p>You can see that the subject ID was changed to a number (in this case, the
@@ -750,8 +750,8 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/1 [00:00&lt;?,       ?it/s]
-100%|██████████| Anonymizing : 1/1 [00:00&lt;00:00,    1.50it/s]
-100%|██████████| Anonymizing : 1/1 [00:00&lt;00:00,    1.50it/s]
+100%|██████████| Anonymizing : 1/1 [00:00&lt;00:00,    1.48it/s]
+100%|██████████| Anonymizing : 1/1 [00:00&lt;00:00,    1.48it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 |MNE-sample-data-bids-anonymize-anon/
 |--- README
@@ -794,9 +794,9 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/4 [00:00&lt;?,       ?it/s]
- 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   10.96it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.49it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.46it/s]
+ 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   11.06it/s]
+ 50%|█████     | Anonymizing : 2/4 [00:00&lt;00:00,    6.20it/s]
+100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.51it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 |sub-emptyroom/
 |--- ses-20021126/
@@ -834,7 +834,7 @@ Determining "daysback" for anonymization.
     Input:  /home/circleci/mne_data/MNE-sample-data-bids-anonymize
     Output: /home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon
 
-Shifting recording dates by 33210 days (91.0 years).
+Shifting recording dates by 30883 days (84.6 years).
 Using the following subject ID anonymization mapping:
 
     sub-ABC123 → sub-anonymous
@@ -842,9 +842,9 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/4 [00:00&lt;?,       ?it/s]
- 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   10.43it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.35it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.31it/s]
+ 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   10.60it/s]
+ 50%|█████     | Anonymizing : 2/4 [00:00&lt;00:00,    6.11it/s]
+100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.32it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 |MNE-sample-data-bids-anonymize-anon/
 |--- README
@@ -863,12 +863,12 @@ Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participant
 |--------- sub-anonymous_task-audiovisual_meg.fif
 |--------- sub-anonymous_task-audiovisual_meg.json
 |--- sub-emptyroom/
-|------ ses-19120103/
-|--------- sub-emptyroom_ses-19120103_scans.tsv
+|------ ses-19180518/
+|--------- sub-emptyroom_ses-19180518_scans.tsv
 |--------- meg/
-|------------ sub-emptyroom_ses-19120103_task-noise_channels.tsv
-|------------ sub-emptyroom_ses-19120103_task-noise_meg.fif
-|------------ sub-emptyroom_ses-19120103_task-noise_meg.json
+|------------ sub-emptyroom_ses-19180518_task-noise_channels.tsv
+|------------ sub-emptyroom_ses-19180518_task-noise_meg.fif
+|------------ sub-emptyroom_ses-19180518_task-noise_meg.json
 </pre></div>
 </div>
 </section>
@@ -932,9 +932,9 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/4 [00:00&lt;?,       ?it/s]
- 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   10.65it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.48it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.45it/s]
+ 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   11.13it/s]
+ 50%|█████     | Anonymizing : 2/4 [00:00&lt;00:00,    6.23it/s]
+100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.56it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 |MNE-sample-data-bids-anonymize-anon/
 |--- README
@@ -978,9 +978,9 @@ Using the following subject ID anonymization mapping:
 
 
   0%|          | Anonymizing : 0/4 [00:00&lt;?,       ?it/s]
- 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   10.94it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.64it/s]
-100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.61it/s]
+ 25%|██▌       | Anonymizing : 1/4 [00:00&lt;00:00,   11.05it/s]
+ 50%|█████     | Anonymizing : 2/4 [00:00&lt;00:00,    6.23it/s]
+100%|██████████| Anonymizing : 4/4 [00:00&lt;00:00,   12.57it/s]
 Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participants.tsv'...
 |MNE-sample-data-bids-anonymize-anon/
 |--- README
@@ -1007,7 +1007,7 @@ Writing '/home/circleci/mne_data/MNE-sample-data-bids-anonymize-anon/participant
 |------------ sub-emptyroom_ses-19030726_task-noise_meg.json
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.677 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.770 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-anonymize-dataset-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/6a8efa177441ca0b84ef1b16e3806949/anonymize_dataset.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">anonymize_dataset.ipynb</span></code></a></p>
