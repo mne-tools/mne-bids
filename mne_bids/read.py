@@ -10,7 +10,6 @@ import warnings
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from difflib import get_close_matches
-from functools import lru_cache
 from pathlib import Path
 
 import mne
@@ -99,24 +98,18 @@ def _read_raw(
         ".snirf",
         ".cdt",
         ".mefd",
+        ".nwb",
     ]:
-        # MEF3 directory-based format requires MNE >= 1.12.
-        if ext == ".mefd" and ext not in reader:
+        # These readers need a newer MNE-Python than we require
+        if ext not in reader:
+            version = {".mefd": "1.12", ".nwb": "1.14"}[ext]
             raise ValueError(
-                f'Got "{ext}" as extension. MEF3 support requires '
-                f"MNE-Python >= 1.12. Please upgrade MNE-Python to use "
+                f'Got "{ext}" as extension. Reading it requires '
+                f"MNE-Python >= {version}. Please upgrade MNE-Python to use "
                 f"this format."
             )
         raw_path = Path(raw_path)
         raw = reader[ext](raw_path, verbose=verbose, **kwargs)
-
-    # NWB is allowed, but not yet implemented
-    elif ext == ".nwb":
-        raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
-        )
 
     # No supported data found ...
     # ---------------------------
@@ -299,18 +292,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
         raise ValueError(f"{exc}{extra}") from None
 
 
-@lru_cache(maxsize=1)
-def _participants_tsv(participants_fname, content):
-    """Parse participants.tsv once per content of the file.
-
-    ``content`` is the file's bytes. Reading them on every call is much cheaper
-    than parsing and, unlike file metadata, cannot miss a rewrite (some network
-    filesystems only store modification times in seconds). Only the last table
-    is kept, so a file that is rewritten often does not pile up in memory.
-    """
-    return _from_tsv(participants_fname, content=content)
-
-
 def read_participants(fname, *, content=None):
     """Read a ``participants.tsv`` file.
 
@@ -383,15 +364,11 @@ def _age_unit_days(participants_fname):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _participants_tsv(
-        participants_fname, participants_fname.read_bytes()
-    )
-    subjects = participants_tsv["participant_id"]
-    if subject not in subjects:
+    rows = _read_tsv_rows(participants_fname, "participant_id")
+    if subject not in rows:
         warn(f"Subject {subject!r} is not listed in {participants_fname.name}")
         raw.info["subject_info"] = dict()
         return raw
-    row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
     # set data from participants tsv into subject_info
@@ -402,7 +379,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
     id his_id last_name first_name middle_name birthday sex hand weight height
     """.strip().split()
     )
-    row = {col: values[row_ind] for col, values in participants_tsv.items()}
+    row = dict(rows[subject])  # copy, the cached row must not be modified
     bad_key_vals = list()
     # MNE-BIDS < 0.21 wrote "hand". It can be a custom column when both exist.
     if "handedness" in row:
