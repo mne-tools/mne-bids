@@ -56,6 +56,7 @@
 .. _Robert Luke: https://github.com/rob-luke
 .. _Romain Quentin: https://github.com/romquentin
 .. _Scott Huberty: https://github.com/scott-huberty
+.. _Shreyansh Singh Gautam: https://github.com/Shreyanshsingh23
 .. _Shubham Padkonde: https://github.com/Shubham-Padkonde
 .. _Simon Kern: https://github.com/skjerns
 .. _Sin Kim: https://ohbm.github.io/osr2020/volunteers/sin_kim.html

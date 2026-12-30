@@ -611,6 +611,25 @@ def test_line_freq(line_freq, _bids_validate, tmp_path):
         assert eeg_json["PowerLineFrequency"] == "n/a"
 
 
+@pytest.mark.filterwarnings(warning_str["brainvision_unit"])
+def test_misc_channel_count_includes_bio(tmp_path):
+    """Test MiscChannelCount matches the MISC rows in channels.tsv."""
+    bids_path = _bids_path.copy().update(root=tmp_path / "bids", datatype="eeg")
+    info = mne.create_info(
+        ["EEG 001", "MISC 001", "Pulse"], 256.0, ["eeg", "misc", "bio"]
+    )
+    raw = mne.io.RawArray(np.zeros((3, 2560)), info)
+    raw.save(tmp_path / "test-raw.fif")
+    raw = _read_raw_fif(tmp_path / "test-raw.fif")
+    write_raw_bids(raw, bids_path, verbose=False)
+
+    sidecar = bids_path.copy().update(suffix="eeg", extension=".json").fpath
+    channels = bids_path.copy().update(suffix="channels", extension=".tsv").fpath
+    n_misc_rows = _from_tsv(channels)["type"].count("MISC")
+    assert n_misc_rows == 2
+    assert json.loads(sidecar.read_text(encoding="utf-8"))["MiscChannelCount"] == 2
+
+
 @testing.requires_testing_data
 @pytest.mark.filterwarnings(warning_str["maxshield"])
 def test_fif(_bids_validate, tmp_path):

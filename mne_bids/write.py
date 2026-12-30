@@ -1222,7 +1222,10 @@ def _sidecar_json(
     n_eogchan = n_chan_per_kind[FIFF.FIFFV_EOG_CH]
     n_ecgchan = n_chan_per_kind[FIFF.FIFFV_ECG_CH]
     n_emgchan = n_chan_per_kind[FIFF.FIFFV_EMG_CH]
-    n_miscchan = n_chan_per_kind[FIFF.FIFFV_MISC_CH]
+    # bio channels are written as MISC in channels.tsv (see _get_ch_type_mapping)
+    n_miscchan = (
+        n_chan_per_kind[FIFF.FIFFV_MISC_CH] + n_chan_per_kind[FIFF.FIFFV_BIO_CH]
+    )
     n_stimchan = n_chan_per_kind[FIFF.FIFFV_STIM_CH] - n_ignored
     n_dbschan = n_chan_per_kind[FIFF.FIFFV_DBS_CH]
     nirs_channels = [ch for ch in raw.info["chs"] if ch["kind"] == FIFF.FIFFV_FNIRS_CH]
