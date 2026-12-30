@@ -162,7 +162,9 @@ print_dir_tree(output_path)
 #           the T1 image as input for the FreeSurfer recon-all, see
 #           :ref:`tut-freesurfer-mne`.
 estim_trans = get_head_mri_trans(
-    bids_path=bids_path, fs_subject="sample", fs_subjects_dir=fs_subjects_dir
+    bids_path=bids_path.copy().update(datatype="meg", suffix="meg"),
+    fs_subject="sample",
+    fs_subjects_dir=fs_subjects_dir,
 )
 
 # %%
