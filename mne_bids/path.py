@@ -36,6 +36,7 @@ from mne_bids.config import (
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
     EPHY_ALLOWED_DATATYPES,
+    SUFFIX_TO_DATATYPE,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -1683,7 +1684,9 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
     basename, bids_root = bids_path.basename, bids_path.root
 
     if datatype is None:
-        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses)
+        datatype = SUFFIX_TO_DATATYPE.get(bids_path.suffix) or _infer_datatype(
+            root=bids_root, sub=sub, ses=ses
+        )
 
     # Same as BIDSPath(...).directory, but without paying for entity validation
     parts = []
