@@ -357,6 +357,7 @@ def test_write_participants(_bids_validate, tmp_path):
     with open(participants_json_fpath, encoding="utf-8") as fin:
         participants_json = json.load(fin)
     assert "subject_test_col1" in participants_json
+    assert participants_json["age"]["Units"] == "year"
     assert data["subject_test_col1"][participant_idx] == "S"
     # in addition assert the original ordering of the new overwritten file
     assert list(data.keys()) == orig_key_order
@@ -457,6 +458,7 @@ def test_make_dataset_description(tmp_path, monkeypatch):
         dataset_description_json = json.load(fid)
         assert dataset_description_json["Authors"] == ["MNE B.", "MNE P.", "MNE Ł."]
         assert dataset_description_json["Keywords"] == ["eeg", "motor-imagery"]
+        assert dataset_description_json["BIDSVersion"] == "1.11.2"
         # If the text on disk is unicode, json.load will convert it. So let's test that
         # the text was encoded correctly on disk.
         fid.seek(0)
@@ -1127,6 +1129,38 @@ def test_fif_exci(tmp_path):
     write_raw_bids(raw, this_path)
     raw = read_raw_bids(this_path)
     assert raw.info["chs"][0]["kind"] == FIFF.FIFFV_EXCI_CH
+
+
+@pytest.mark.parametrize(
+    "system, manufacturer",
+    [
+        ("Neuromag", "Elekta"),
+        ("KIT", "KIT/Yokogawa"),
+        ("CTF", "CTF"),
+    ],
+)
+@testing.requires_testing_data
+def test_fif_manufacturer(system, manufacturer, tmp_path):
+    """Test that the manufacturer of MEG data converted to FIF is inferred."""
+    if system == "Neuromag":
+        raw = _read_raw_fif(base_path / "tests" / "data" / "test_raw.fif")
+    elif system == "KIT":
+        raw = _read_raw_kit(base_path / "kit" / "tests" / "data" / "test.sqd")
+    else:
+        raw = _read_raw_ctf(data_path / "CTF" / "testdata_ctf.ds")
+        # the compensation grade is stored in the coil type
+        raw.apply_gradient_compensation(3)
+    raw.info["line_freq"] = 60
+    raw.crop(0, 1).load_data()
+
+    bids_path = _bids_path.copy().update(root=tmp_path, datatype="meg")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        write_raw_bids(raw, bids_path, allow_preload=True, format="FIF", verbose=False)
+    sidecar = json.loads(
+        bids_path.copy().update(suffix="meg", extension=".json").fpath.read_text()
+    )
+    assert sidecar["Manufacturer"] == manufacturer
 
 
 @testing.requires_testing_data
@@ -2211,6 +2245,14 @@ def test_write_anat(_bids_validate, tmp_path):
     # Validate that files are as expected
     _check_anat_json(bids_path)
 
+    # The image is listed once in scans.tsv, next to the MEG run (gh-853)
+    write_anat(t1w_mgh, **kwargs)  # rewriting must not duplicate the row
+    scans_tsv = _from_tsv(bids_root / "sub-01" / "ses-01" / "sub-01_ses-01_scans.tsv")
+    anat_fname = "anat/sub-01_ses-01_acq-01_T1w.nii.gz"
+    assert scans_tsv["filename"].count(anat_fname) == 1
+    assert len(scans_tsv["filename"]) == 2
+    assert scans_tsv["acq_time"][scans_tsv["filename"].index(anat_fname)] == "n/a"
+
     # Now try some anat writing that will fail
     # if deface is true but no landmarks provided, error should raise
     with pytest.raises(ValueError, match="must be provided to deface"):
@@ -2232,7 +2274,10 @@ def test_write_anat(_bids_validate, tmp_path):
 
     # Return without writing sidecar
     sh.rmtree(anat_dir)
-    write_anat(t1w_mgh, bids_path=bids_path)
+    # the image is still listed in scans.tsv
+    with pytest.raises(FileExistsError, match="already exists in the scans list"):
+        write_anat(t1w_mgh, bids_path=bids_path)
+    write_anat(t1w_mgh, bids_path=bids_path, overwrite=True)
     # Assert that we truly cannot find a sidecar
     with pytest.raises(RuntimeError, match="Did not find any"):
         _find_matching_sidecar(bids_path, suffix="T1w", extension=".json")

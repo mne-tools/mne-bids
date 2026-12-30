@@ -1213,6 +1213,15 @@ def test_find_matching_sidecar_inherit(tmp_path, root):
     bp = BIDSPath(subject="01", task="rest", datatype="eeg", suffix="eeg", root=root)
     assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
     assert bp.find_matching_sidecar(candidates=candidates) == expected[-1]
+    # electrodes and coordsystem carry a space entity that the recording lacks
+    electrodes = f"{ds}/sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv"
+    coordsystem = electrodes.replace("electrodes.tsv", "coordsystem.json")
+    sidecar = electrodes.replace("electrodes.tsv", "eeg.json")
+    candidates += [electrodes, coordsystem, sidecar]
+    assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
+    assert bp.find_matching_sidecar(
+        "electrodes", inherit=True, candidates=candidates
+    ) == [electrodes]
     rel = [fname.removeprefix(f"{ds}/") for fname in candidates]  # e.g. a repo listing
     expected = [fname.removeprefix(f"{ds}/") for fname in expected]
     assert bp.find_matching_sidecar(inherit=True, candidates=rel) == expected
@@ -1473,6 +1482,17 @@ def test_bids_path_inference(bids_root):
     # if you set datatype, now there is no ambiguity
     channels_fname.update(datatype="eeg")
     assert str(channels_fname.fpath) == str(extra_file)
+
+
+@pytest.mark.parametrize("with_eeg", [True, False])
+def test_fpath_infers_datatype_from_suffix(tmp_path, with_eeg):
+    """Test that fpath uses the suffix's datatype instead of guessing eeg."""
+    t1w = tmp_path / "sub-01" / "anat" / "sub-01_T1w.nii.gz"
+    eeg = tmp_path / "sub-01" / "eeg" / "sub-01_task-rest_eeg.vhdr"
+    for f in [t1w, eeg] if with_eeg else [t1w]:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.touch()
+    assert BIDSPath(subject="01", suffix="T1w", root=tmp_path).fpath == t1w
 
 
 def test_bids_path(bids_root):

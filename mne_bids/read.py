@@ -10,7 +10,6 @@ import warnings
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from difflib import get_close_matches
-from functools import lru_cache
 from pathlib import Path
 
 import mne
@@ -99,24 +98,18 @@ def _read_raw(
         ".snirf",
         ".cdt",
         ".mefd",
+        ".nwb",
     ]:
-        # MEF3 directory-based format requires MNE >= 1.12.
-        if ext == ".mefd" and ext not in reader:
+        # These readers need a newer MNE-Python than we require
+        if ext not in reader:
+            version = {".mefd": "1.12", ".nwb": "1.14"}[ext]
             raise ValueError(
-                f'Got "{ext}" as extension. MEF3 support requires '
-                f"MNE-Python >= 1.12. Please upgrade MNE-Python to use "
+                f'Got "{ext}" as extension. Reading it requires '
+                f"MNE-Python >= {version}. Please upgrade MNE-Python to use "
                 f"this format."
             )
         raw_path = Path(raw_path)
         raw = reader[ext](raw_path, verbose=verbose, **kwargs)
-
-    # NWB is allowed, but not yet implemented
-    elif ext == ".nwb":
-        raise ValueError(
-            f'Got "{ext}" as extension. This is an allowed '
-            f"extension but there is no IO support for this "
-            f"file format yet."
-        )
 
     # No supported data found ...
     # ---------------------------
@@ -299,18 +292,6 @@ def _verbose_list_index(lst, val, *, allow_all=False):
         raise ValueError(f"{exc}{extra}") from None
 
 
-@lru_cache(maxsize=1)
-def _participants_tsv(participants_fname, content):
-    """Parse participants.tsv once per content of the file.
-
-    ``content`` is the file's bytes. Reading them on every call is much cheaper
-    than parsing and, unlike file metadata, cannot miss a rewrite (some network
-    filesystems only store modification times in seconds). Only the last table
-    is kept, so a file that is rewritten often does not pile up in memory.
-    """
-    return _from_tsv(participants_fname, content=content)
-
-
 def read_participants(fname, *, content=None):
     """Read a ``participants.tsv`` file.
 
@@ -383,15 +364,11 @@ def _age_unit_days(participants_fname):
 
 
 def _handle_participants_reading(participants_fname, raw, subject):
-    participants_tsv = _participants_tsv(
-        participants_fname, participants_fname.read_bytes()
-    )
-    subjects = participants_tsv["participant_id"]
-    if subject not in subjects:
+    rows = _read_tsv_rows(participants_fname, "participant_id")
+    if subject not in rows:
         warn(f"Subject {subject!r} is not listed in {participants_fname.name}")
         raw.info["subject_info"] = dict()
         return raw
-    row_ind = _verbose_list_index(subjects, subject, allow_all=True)
     raw.info["subject_info"] = dict()  # start from scratch
 
     # set data from participants tsv into subject_info
@@ -402,7 +379,7 @@ def _handle_participants_reading(participants_fname, raw, subject):
     id his_id last_name first_name middle_name birthday sex hand weight height
     """.strip().split()
     )
-    row = {col: values[row_ind] for col, values in participants_tsv.items()}
+    row = dict(rows[subject])  # copy, the cached row must not be modified
     bad_key_vals = list()
     # MNE-BIDS < 0.21 wrote "hand". It can be a custom column when both exist.
     if "handedness" in row:
@@ -1852,12 +1829,14 @@ def get_head_mri_trans(
     Parameters
     ----------
     bids_path : BIDSPath
-        The path of the electrophysiology recording. If ``datatype`` and
-        ``suffix`` are not present, they will be set to ``'meg'``, and a
-        warning will be raised.
+        The path of the electrophysiology recording. Its ``datatype`` and
+        ``suffix`` must be set.
 
         .. versionchanged:: 0.10
            A warning is raised it ``datatype`` or ``suffix`` are not set.
+
+        .. versionchanged:: 0.22
+           An error is raised if ``datatype`` or ``suffix`` are not set.
     extra_params : None | dict
         Extra parameters to be passed to :func:`mne.io.read_raw` when reading
         the MEG file.
@@ -1871,10 +1850,13 @@ def get_head_mri_trans(
         session than the MEG. It is even possible to point to a T1 image stored
         in an entirely different BIDS dataset than the MEG data.
     fs_subject : str
-        The subject identifier used for FreeSurfer.
+        The subject identifier used for FreeSurfer. Must be provided.
 
         .. versionchanged:: 0.10
            Does not default anymore to ``bids_path.subject`` if ``None``.
+
+        .. versionchanged:: 0.22
+           An error is raised if ``None``.
     fs_subjects_dir : path-like | None
         The FreeSurfer subjects directory. If ``None``, defaults to the
         ``SUBJECTS_DIR`` environment variable.
@@ -1923,22 +1905,15 @@ def get_head_mri_trans(
             "to set the root of the BIDS folder to read."
         )
 
-    # if the bids_path is underspecified, only get info for MEG data
-    if meg_bids_path.datatype is None:
-        meg_bids_path.datatype = "meg"
-        warn(
-            'bids_path did not have a datatype set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
-        )
-    if meg_bids_path.suffix is None:
-        meg_bids_path.suffix = "meg"
-        warn(
-            'bids_path did not have a suffix set. Assuming "meg". This '
-            "will raise an exception in the future.",
-            module="mne_bids",
-            category=DeprecationWarning,
+    for entity in ("datatype", "suffix"):
+        if getattr(meg_bids_path, entity) is None:
+            raise ValueError(
+                f'"bids_path" must have a {entity} set, e.g. '
+                f'`bids_path.update({entity}="meg")`.'
+            )
+    if fs_subject is None:
+        raise ValueError(
+            '"fs_subject" must be set to the FreeSurfer subject name, got None.'
         )
 
     # Get the sidecar file for MRI landmarks
@@ -2006,15 +1981,6 @@ def get_head_mri_trans(
     # The MRI landmarks are in "voxels". We need to convert them to the
     # Neuromag RAS coordinate system in order to compare them with MEG
     # landmarks. See also: `mne_bids.write.write_anat`
-    if fs_subject is None:
-        warn(
-            'Passing "fs_subject=None" has been deprecated and will raise '
-            "an error in future versions. Please explicitly specify the "
-            "FreeSurfer subject name.",
-            DeprecationWarning,
-        )
-        fs_subject = f"sub-{meg_bids_path.subject}"
-
     fs_subjects_dir = get_subjects_dir(fs_subjects_dir, raise_error=False)
     fs_t1_path = fs_subjects_dir / fs_subject / "mri" / "T1.mgz"
     if not fs_t1_path.exists():

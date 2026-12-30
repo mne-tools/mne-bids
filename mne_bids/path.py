@@ -36,6 +36,7 @@ from mne_bids.config import (
     ALLOWED_SPACES,
     ENTITY_VALUE_TYPE,
     EPHY_ALLOWED_DATATYPES,
+    SUFFIX_TO_DATATYPE,
     _get_readers,
 )
 from mne_bids.tsv_handler import (
@@ -1698,7 +1699,9 @@ def _get_matching_bidspaths_from_filesystem(bids_path):
     basename, bids_root = bids_path.basename, bids_path.root
 
     if datatype is None:
-        datatype = _infer_datatype(root=bids_root, sub=sub, ses=ses)
+        datatype = SUFFIX_TO_DATATYPE.get(bids_path.suffix) or _infer_datatype(
+            root=bids_root, sub=sub, ses=ses
+        )
 
     # Same as BIDSPath(...).directory, but without paying for entity validation
     parts = []
@@ -2466,6 +2469,9 @@ def _find_inherited_sidecars(bids_path, suffix=None, extension=None, candidates=
             for k, v in get_entities_from_fname(path.name, on_error="ignore").items()
             if v is not None
         }
+        # ignore the space entity when the recording has none
+        if suffix in ("coordsystem", "electrodes") and "space" not in rec_entities:
+            found.pop("space", None)
         if found.items() <= rec_entities.items():
             sidecars.append((levels.index(path.parent), len(found), path, fname))
     return [fname for *_, fname in sorted(sidecars, key=lambda item: item[:3])]
