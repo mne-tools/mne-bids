@@ -120,15 +120,21 @@ def test_inspect_multiple_files(tmp_path):
     bids_root = setup_bids_test_dir(tmp_path)
     bids_path = _bids_path.copy().update(root=bids_root)
 
-    # Create a second subject
-    raw = read_raw_bids(bids_path=bids_path, verbose="error")
-    write_raw_bids(raw, bids_path.copy().update(subject="02"))
+    # Create a second subject, split into two files
+    raw = mne.io.read_raw_fif(
+        data_path / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
+    )
+    raw.info["line_freq"] = 60
+    bids_path_02 = bids_path.copy().update(subject="02")
+    write_raw_bids(raw, bids_path_02, extra_params=dict(split_size="10MB"))
     del raw
 
-    # Inspection should end with the second subject.
+    # Inspection should end with the second subject, read from its split-01
+    # file along with split-02, which is not inspected on its own.
     inspect_dataset(bids_path.copy().update(subject=None))
     raw_fig = mne_bids.inspect._global_vars["raw_fig"]
     assert raw_fig.mne.info["subject_info"]["his_id"] == "sub-02"
+    assert len(raw_fig.mne.inst.filenames) == 2
 
     key_event = KeyEvent(name="Close", canvas=raw_fig.canvas, key=raw_fig.mne.close_key)
     raw_fig.canvas.callbacks.process("key_press_event", key_event)
