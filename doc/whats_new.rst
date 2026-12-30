@@ -33,6 +33,7 @@ Detailed list of changes
 ^^^^^^^^^^^^^^^
 
 - Add ``recordings_only`` to :func:`mne_bids.find_matching_paths` and :meth:`mne_bids.BIDSPath.match` to return one file per recording, and add the BIDS imaging datatypes to the recording extensions known to MNE-BIDS, by `Bruno Aristimunha`_ (:gh:`1748`)
+- Add ``overrides=dict(duration_unit=...)`` to :func:`mne_bids.read_raw_bids` for ``events.tsv`` durations in milliseconds or samples, with ``"auto"`` to guess the unit, and warn when durations do not look like seconds, by `Bruno Aristimunha`_ (:gh:`1754`)
 - :func:`mne_bids.read_raw_bids` now reads ``.nwb`` files with ``mne.io.read_raw_nwb`` (MNE-Python >= 1.14), by `Bruno Aristimunha`_ (:gh:`1752`)
 
 🧐 API and behavior changes
