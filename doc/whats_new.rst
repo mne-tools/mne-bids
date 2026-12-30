@@ -48,6 +48,7 @@ Detailed list of changes
 🪲 Bug fixes
 ^^^^^^^^^^^^
 
+- Fix :meth:`mne_bids.BIDSPath.find_matching_sidecar` with ``inherit=True`` or ``candidates`` missing ``electrodes.tsv`` and ``coordsystem.json`` files that have a ``space`` entity, by `Bruno Aristimunha`_ (:gh:`1751`)
 - Fix :attr:`mne_bids.BIDSPath.fpath` looking in the wrong folder, or raising "No electrophysiological data found", for a suffix such as ``T1w`` when ``datatype`` is not set, by `Bruno Aristimunha`_ (:gh:`1738`)
 - :func:`mne_bids.write_raw_bids` now writes the correct ``Manufacturer`` to the MEG sidecar for CTF, KIT/Yokogawa and 4D Magnes data written with ``format="FIF"`` (recognized by the sensor coil types) instead of ``"Elekta"``, by `Christian Brodbeck`_ (:gh:`1765`)
 - :func:`mne_bids.write_raw_bids` no longer fails with a ``TypeError`` for KIT/Yokogawa data stored as FIF, by `Christian Brodbeck`_ (:gh:`1765`)

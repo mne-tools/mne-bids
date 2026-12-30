@@ -1213,6 +1213,15 @@ def test_find_matching_sidecar_inherit(tmp_path, root):
     bp = BIDSPath(subject="01", task="rest", datatype="eeg", suffix="eeg", root=root)
     assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
     assert bp.find_matching_sidecar(candidates=candidates) == expected[-1]
+    # electrodes and coordsystem carry a space entity that the recording lacks
+    electrodes = f"{ds}/sub-01/eeg/sub-01_space-CapTrak_electrodes.tsv"
+    coordsystem = electrodes.replace("electrodes.tsv", "coordsystem.json")
+    sidecar = electrodes.replace("electrodes.tsv", "eeg.json")
+    candidates += [electrodes, coordsystem, sidecar]
+    assert bp.find_matching_sidecar(inherit=True, candidates=candidates) == expected
+    assert bp.find_matching_sidecar(
+        "electrodes", inherit=True, candidates=candidates
+    ) == [electrodes]
     rel = [fname.removeprefix(f"{ds}/") for fname in candidates]  # e.g. a repo listing
     expected = [fname.removeprefix(f"{ds}/") for fname in expected]
     assert bp.find_matching_sidecar(inherit=True, candidates=rel) == expected
