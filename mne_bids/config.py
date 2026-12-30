@@ -7,7 +7,7 @@ import functools
 
 from mne.io.constants import FIFF
 
-BIDS_VERSION = "1.9.0"
+BIDS_VERSION = "1.11.2"
 
 PYBV_VERSION = "0.7.3"
 EEGLABIO_VERSION = "0.0.2"
@@ -177,6 +177,7 @@ _READER_NAMES = {
     ".snirf": "read_raw_snirf",
     ".cdt": "read_raw_curry",
     ".mefd": "read_raw_mef",
+    ".nwb": "read_raw_nwb",
 }
 
 _EPOCH_READER_NAMES = {".set": "read_epochs_eeglab", ".fif": "read_epochs"}
@@ -281,6 +282,15 @@ MANUFACTURERS.update(eeg_manufacturers)
 MANUFACTURERS.update(emg_manufacturers)
 MANUFACTURERS.update(ieeg_manufacturers)
 MANUFACTURERS.update(nirs_manufacturers)
+
+# FIF files can store data of any MEG system, so map the system that MNE-Python
+# infers from the sensor coil types (mne.channels.channels._get_meg_system)
+MEG_SYSTEM_MANUFACTURERS = {
+    "CTF_275": "CTF",
+    "KIT": "KIT/Yokogawa",
+    "Magnes_2500wh": "4D Magnes",
+    "Magnes_3600wh": "4D Magnes",
+}
 
 # List of synthetic channels by manufacturer that are to be excluded from the
 # channel list. Currently this is only for stimulus channels.

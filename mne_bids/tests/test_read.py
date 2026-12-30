@@ -161,9 +161,8 @@ def _write_parallel_dataset(root, *, subject, run):
 
 def _parallel_read_participants(root, expected_ids):
     """Read participants.tsv in a multiprocessing worker."""
-    participants_path = Path(root) / "participants.tsv"
-    participants = _from_tsv(participants_path)
-    assert set(participants["participant_id"]) == set(expected_ids)
+    participants = read_participants(Path(root) / "participants.tsv")
+    assert set(participants) == set(expected_ids)
 
 
 def _parallel_read_scans(root, expected_filenames):
@@ -182,16 +181,13 @@ def test_read_raw():
         _read_raw(f)
 
 
-def test_not_implemented(tmp_path):
-    """Test the not yet implemented data formats raise an adequate error."""
-    for not_implemented_ext in [".nwb"]:
-        raw_fname = tmp_path / f"test{not_implemented_ext}"
-        with open(raw_fname, "w", encoding="utf-8"):
-            pass
-        with pytest.raises(
-            ValueError, match=("there is no IO support for this file format yet")
-        ):
-            _read_raw(raw_fname)
+def test_nwb_requires_supported_mne(tmp_path, monkeypatch):
+    """Test that reading .nwb requires a registered reader implementation."""
+    raw_fname = tmp_path / "test.nwb"
+    raw_fname.touch()
+    monkeypatch.delitem(_get_readers("reader"), ".nwb", raising=False)
+    with pytest.raises(ValueError, match="requires MNE-Python >= 1.14"):
+        _read_raw(raw_fname)
 
 
 def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
@@ -200,7 +196,7 @@ def test_mefd_requires_supported_mne(tmp_path, monkeypatch):
     mefd_path.mkdir()
     monkeypatch.delitem(_get_readers("reader"), ".mefd", raising=False)
 
-    with pytest.raises(ValueError, match="MEF3 support requires MNE-Python >= 1.12"):
+    with pytest.raises(ValueError, match="requires MNE-Python >= 1.12"):
         _read_raw(mefd_path)
 
 
@@ -326,11 +322,10 @@ def test_parallel_participants_multiprocess(tmp_path):
     for subject in subjects:
         _write_parallel_dataset(str(bids_root), subject=subject, run="01")
 
-    expected_ids = [f"sub-{subject}" for subject in subjects]
     processes = []
     for _ in range(len(subjects) // 10):  # spawn a few processes
         proc = mp.Process(
-            target=_parallel_read_participants, args=(str(bids_root), expected_ids)
+            target=_parallel_read_participants, args=(str(bids_root), subjects)
         )
         proc.start()
         processes.append(proc)
@@ -341,8 +336,7 @@ def test_parallel_participants_multiprocess(tmp_path):
 
     participants_path = bids_root / "participants.tsv"
     assert participants_path.exists()
-    participants = _from_tsv(participants_path)
-    assert set(participants["participant_id"]) == set(expected_ids)
+    assert set(read_participants(participants_path)) == set(subjects)
     sh.rmtree(bids_root, ignore_errors=True)
 
 
