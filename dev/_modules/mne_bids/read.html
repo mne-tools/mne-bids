@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.read &#8212; MNE-BIDS 0.21.0.dev17+g1f5d0be05 documentation</title>
+    <title>mne_bids.read &#8212; MNE-BIDS 0.21.0.dev38+g137821af4 documentation</title>
   
   
   
@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -37,12 +37,12 @@
     <link rel="stylesheet" type="text/css" href="../../_static/style.css?v=81d8d220" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=fcd93578"></script>
+    <script src="../../_static/documentation_options.js?v=d6fa3fe2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -67,7 +67,7 @@
             </script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/mne_bids/read';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mne.tools/mne-bids/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0.dev17+g1f5d0be05" />
+  <meta name="docsearch:version" content="0.21.0.dev38+g137821af4" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -132,7 +132,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -152,7 +152,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.21.0.dev17+g1f5d0be05 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.21.0.dev38+g137821af4 documentation</p>
   
 </a></div>
     
@@ -230,14 +230,14 @@
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
   <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -315,7 +315,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -386,14 +386,14 @@
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
   <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -479,7 +479,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -511,6 +511,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">difflib</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_close_matches</span>
@@ -538,6 +539,7 @@
     <span class="n">_find_matching_sidecar</span><span class="p">,</span>
     <span class="n">_infer_datatype</span><span class="p">,</span>
     <span class="n">_parse_ext</span><span class="p">,</span>
+    <span class="n">_share_dir_listings</span><span class="p">,</span>
     <span class="n">get_bids_path_from_fname</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.tsv_handler</span><span class="w"> </span><span class="kn">import</span> <span class="n">_drop</span><span class="p">,</span> <span class="n">_from_tsv</span>
@@ -813,6 +815,74 @@
     <span class="k">return</span> <span class="n">_from_tsv</span><span class="p">(</span><span class="n">participants_fname</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="read_participants">
+<a class="viewcode-back" href="../../generated/mne_bids.read_participants.html#mne_bids.read_participants">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_participants</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Read a ``participants.tsv`` file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    fname : path-like</span>
+<span class="sd">        Path to the ``participants.tsv`` file.</span>
+<span class="sd">    content : bytes | None</span>
+<span class="sd">        The file's bytes, if already read, to be parsed instead of reading</span>
+<span class="sd">        ``fname``. If ``None``, the file is read from ``fname``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    participants : dict</span>
+<span class="sd">        The rows keyed by subject label (``participant_id`` without the</span>
+<span class="sd">        ``sub-`` prefix), each a dict from column name to value. Values are</span>
+<span class="sd">        strings, and ``n/a`` becomes None.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    .. versionadded:: 0.21</span>
+<span class="sd">    """</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">_from_tsv</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"participant_id"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">table</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2"> has no participant_id column."</span><span class="p">)</span>
+    <span class="n">participants</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">table</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="p">{</span><span class="n">col</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">val</span> <span class="o">==</span> <span class="s2">"n/a"</span> <span class="k">else</span> <span class="n">val</span> <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">values</span><span class="p">)}</span>
+        <span class="n">participants</span><span class="p">[</span><span class="n">row</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"participant_id"</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"sub-"</span><span class="p">)]</span> <span class="o">=</span> <span class="n">row</span>
+    <span class="k">return</span> <span class="n">participants</span></div>
+
+
+
+<span class="c1"># days per age unit allowed by BIDS in participants.json, years by default</span>
+<span class="n">_AGE_UNIT_DAYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"year"</span><span class="p">:</span> <span class="mf">365.25</span><span class="p">,</span>
+    <span class="s2">"month"</span><span class="p">:</span> <span class="mf">365.25</span> <span class="o">/</span> <span class="mi">12</span><span class="p">,</span>
+    <span class="s2">"week"</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+    <span class="s2">"day"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"hour"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">24</span><span class="p">,</span>
+    <span class="s2">"minute"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">1440</span><span class="p">,</span>
+    <span class="s2">"second"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_age_unit_days</span><span class="p">(</span><span class="n">participants_fname</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the number of days per unit of the participants.tsv age column."""</span>
+    <span class="n">json_fname</span> <span class="o">=</span> <span class="n">participants_fname</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".json"</span><span class="p">)</span>
+    <span class="n">sidecar</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">json_fname</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">_open_lock</span><span class="p">(</span><span class="n">json_fname</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fin</span><span class="p">:</span>
+                <span class="n">sidecar</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">fin</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># ValueError covers bad JSON or bytes</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not read </span><span class="si">{</span><span class="n">json_fname</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">); assuming age in years."</span><span class="p">)</span>
+    <span class="n">age</span> <span class="o">=</span> <span class="n">sidecar</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sidecar</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="n">age</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Units"</span><span class="p">,</span> <span class="s2">"year"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">age</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"year"</span>
+    <span class="n">days</span> <span class="o">=</span> <span class="n">_AGE_UNIT_DAYS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">removesuffix</span><span class="p">(</span><span class="s2">"s"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">days</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Unknown age Units </span><span class="si">{</span><span class="n">units</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="n">json_fname</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">; "</span>
+            <span class="s2">"not setting the birthday."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">days</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_handle_participants_reading</span><span class="p">(</span><span class="n">participants_fname</span><span class="p">,</span> <span class="n">raw</span><span class="p">,</span> <span class="n">subject</span><span class="p">):</span>
     <span class="n">participants_tsv</span> <span class="o">=</span> <span class="n">_participants_tsv</span><span class="p">(</span>
         <span class="n">participants_fname</span><span class="p">,</span> <span class="n">participants_fname</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
@@ -851,18 +921,18 @@
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">elif</span> <span class="n">col_name</span> <span class="o">==</span> <span class="s2">"age"</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">age_days</span> <span class="o">=</span> <span class="n">_age_unit_days</span><span class="p">(</span><span class="n">participants_fname</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">age_days</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">elif</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                    <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
-                <span class="k">else</span><span class="p">:</span>
                     <span class="n">value</span> <span class="o">=</span> <span class="p">(</span>
                         <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span>
-                        <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="mf">365.25</span> <span class="o">*</span> <span class="n">value</span><span class="p">)))</span>
+                        <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">age_days</span> <span class="o">*</span> <span class="n">value</span><span class="p">)))</span>
                     <span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">()</span>
+                <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="s2">"n/a"</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1284,6 +1354,10 @@
         <span class="p">[</span><span class="mi">0</span> <span class="k">if</span> <span class="n">du</span> <span class="o">==</span> <span class="s2">"n/a"</span> <span class="k">else</span> <span class="n">du</span> <span class="k">for</span> <span class="n">du</span> <span class="ow">in</span> <span class="n">events_dict</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span>
     <span class="p">)</span>
 
+    <span class="k">if</span> <span class="p">(</span><span class="n">durs</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">warn</span><span class="p">(</span><span class="s2">"Events contain negative durations; setting them to zero."</span><span class="p">)</span>
+        <span class="n">durs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">durs</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
     <span class="n">extras</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">extra_columns</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
         <span class="nb">set</span><span class="p">(</span><span class="n">events_dict</span><span class="p">)</span>
@@ -1298,6 +1372,18 @@
         <span class="p">}</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">extra_columns</span><span class="p">:</span>
+        <span class="c1"># rename reserved Annotations names in the extras only: events_dict keeps</span>
+        <span class="c1"># the file's column names, which the events.json HED is matched against</span>
+        <span class="n">extra_keys</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">extra_columns</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">col</span>
+            <span class="k">if</span> <span class="n">col</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="s2">"ch_names"</span><span class="p">,</span> <span class="s2">"hed_string"</span><span class="p">):</span>
+                <span class="n">key</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"events_</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="mi">0</span>
+                <span class="k">while</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">events_dict</span> <span class="ow">or</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">extra_keys</span><span class="p">:</span>
+                    <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"events_</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Events column </span><span class="si">{</span><span class="n">col</span><span class="si">!r}</span><span class="s2"> is a reserved name; renaming to </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+            <span class="n">extra_keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="c1"># infer types (int, float or str)</span>
         <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">extra_columns</span><span class="p">:</span>
             <span class="n">vals</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">events_dict</span><span class="p">[</span><span class="n">col</span><span class="p">]]</span>
@@ -1308,10 +1394,10 @@
                     <span class="n">events_dict</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">vals</span><span class="p">]</span>
                 <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
                     <span class="n">events_dict</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">vals</span>
-            <span class="n">extras</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">extra_columns</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
-                <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="n">events_dict</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">extra_columns</span><span class="p">])</span>
-            <span class="p">]</span>
+        <span class="n">extras</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">extra_keys</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="n">events_dict</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">extra_columns</span><span class="p">])</span>
+        <span class="p">]</span>
 
     <span class="n">hed_strings</span> <span class="o">=</span> <span class="n">events_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"HED"</span><span class="p">)</span>
 
@@ -1339,6 +1425,11 @@
         <span class="n">warn</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"Could not read HED annotations from </span><span class="si">{</span><span class="n">events_json_fname</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">. "</span>
             <span class="s2">"Skipping sidecar HED assembly."</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sidecar</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">events_json_fname</span><span class="si">}</span><span class="s2"> is not a JSON object. Skipping sidecar HED assembly."</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span>
 
@@ -1636,6 +1727,23 @@
         <span class="p">)</span>
         <span class="k">return</span> <span class="kc">True</span>
 
+    <span class="c1"># SNIRF stores no channel names: MNE builds them from source, detector and</span>
+    <span class="c1"># wavelength, so use those columns when the names they give are the raw ones.</span>
+    <span class="k">if</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">,</span> <span class="s2">"detector"</span><span class="p">,</span> <span class="s2">"wavelength_nominal"</span><span class="p">}</span> <span class="o">&lt;=</span> <span class="n">channels_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+(\.\d+)?"</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">wavelength</span> <span class="ow">in</span> <span class="n">channels_dict</span><span class="p">[</span><span class="s2">"wavelength_nominal"</span><span class="p">]</span>
+    <span class="p">):</span>
+        <span class="n">nirs_names</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">detector</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wavelength</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">for</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">wavelength</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+                <span class="n">channels_dict</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span>
+                <span class="n">channels_dict</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">],</span>
+                <span class="n">channels_dict</span><span class="p">[</span><span class="s2">"wavelength_nominal"</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">nirs_names</span><span class="p">)</span> <span class="o">==</span> <span class="nb">set</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">ch_names</span><span class="p">):</span>
+            <span class="n">ch_names_tsv</span> <span class="o">=</span> <span class="n">channels_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nirs_names</span>
+
     <span class="k">if</span> <span class="nb">list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">ch_names</span><span class="p">)</span> <span class="o">!=</span> <span class="n">ch_names_tsv</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_handle_channel_mismatch</span><span class="p">(</span>
             <span class="n">raw</span><span class="p">,</span> <span class="n">on_ch_mismatch</span><span class="p">,</span> <span class="n">ch_names_tsv</span><span class="p">,</span> <span class="n">channels_fname</span>
@@ -1775,12 +1883,13 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    bids_path : BIDSPath</span>
-<span class="sd">        The file to read. The :class:`mne_bids.BIDSPath` instance passed here</span>
-<span class="sd">        **must** have the ``.root`` attribute set. The ``.datatype`` attribute</span>
-<span class="sd">        **may** be set. If ``.datatype`` is not set and only one data type</span>
-<span class="sd">        (e.g., only EEG or MEG data) is present in the dataset, it will be</span>
-<span class="sd">        selected automatically.</span>
+<span class="sd">    bids_path : BIDSPath | path-like</span>
+<span class="sd">        The file to read. If a path-like is passed, it is converted with</span>
+<span class="sd">        :func:`get_bids_path_from_fname`. If a :class:`mne_bids.BIDSPath`</span>
+<span class="sd">        instance is passed, it **must** have the ``.root`` attribute set. The</span>
+<span class="sd">        ``.datatype`` attribute **may** be set. If ``.datatype`` is not set and</span>
+<span class="sd">        only one data type (e.g., only EEG or MEG data) is present in the</span>
+<span class="sd">        dataset, it will be selected automatically.</span>
 
 <span class="sd">        .. note::</span>
 <span class="sd">           If ``bids_path`` points to a symbolic link of a ``.fif`` file</span>
@@ -1841,10 +1950,14 @@
 <span class="sd">        and ``on_ch_mismatch`` is 'raise'.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bids_path</span><span class="p">,</span> <span class="n">BIDSPath</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="s1">'"bids_path" must be a BIDSPath object. Please '</span>
-            <span class="s2">"instantiate using mne_bids.BIDSPath()."</span>
-        <span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bids_path</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">):</span>
+            <span class="n">bids_path</span> <span class="o">=</span> <span class="n">get_bids_path_from_fname</span><span class="p">(</span><span class="n">bids_path</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="s1">'"bids_path" must be a BIDSPath object or path-like. '</span>
+                <span class="sa">f</span><span class="s2">"Got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">bids_path</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">bids_path</span><span class="si">}</span><span class="s2">. Please "</span>
+                <span class="s2">"instantiate using mne_bids.BIDSPath()."</span>
+            <span class="p">)</span>
     <span class="k">for</span> <span class="n">required</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"root"</span><span class="p">,</span> <span class="s2">"subject"</span><span class="p">]:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">bids_path</span><span class="p">,</span> <span class="n">required</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
@@ -1966,6 +2079,8 @@
 
     <span class="k">if</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".fif"</span> <span class="ow">and</span> <span class="s2">"allow_maxshield"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">extra_params</span><span class="p">:</span>
         <span class="n">extra_params</span><span class="p">[</span><span class="s2">"allow_maxshield"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".fif"</span><span class="p">:</span>
+        <span class="n">extra_params</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"on_split_missing"</span><span class="p">,</span> <span class="s2">"warn"</span><span class="p">)</span>
     <span class="n">raw</span> <span class="o">=</span> <span class="n">_read_raw</span><span class="p">(</span>
         <span class="n">raw_path</span><span class="p">,</span>
         <span class="n">electrode</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -2006,6 +2121,7 @@
 
 
 
+<span class="nd">@_share_dir_listings</span><span class="p">()</span>  <span class="c1"># the sidecars sit in the same few directories</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_attach_sidecars</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">bids_path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">on_ch_mismatch</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Apply BIDS sidecars to a Raw or Epochs object."""</span>
     <span class="n">datatype</span> <span class="o">=</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">datatype</span>
@@ -2093,8 +2209,8 @@
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Read epoched BIDS data (RecordingType="epoched") as :class:`mne.Epochs`.</span>
 
-<span class="sd">    EEGLAB ``.set`` files are read with the dedicated MNE epochs reader.</span>
-<span class="sd">    Continuous formats (``.edf`` / ``.bdf`` / ``.vhdr``) flagged ``"epoched"``</span>
+<span class="sd">    EEGLAB ``.set`` and FIF ``.fif`` files are read with the dedicated MNE epochs</span>
+<span class="sd">    readers. Continuous formats (``.edf`` / ``.bdf`` / ``.vhdr``) flagged ``"epoched"``</span>
 <span class="sd">    in the sidecar are sliced into trials of length ``EpochLength`` (from the</span>
 <span class="sd">    sidecar). When ``events.tsv`` is present its onsets give the trial starts</span>
 <span class="sd">    (``sample`` / ``begSample`` / ``onset`` columns are tried in that order;</span>
@@ -2136,9 +2252,15 @@
     <span class="n">ext</span> <span class="o">=</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="o">.</span><span class="n">suffix</span>
     <span class="n">epoch_reader</span> <span class="o">=</span> <span class="n">_get_readers</span><span class="p">(</span><span class="s2">"epoch_reader"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">epoch_reader</span><span class="p">:</span>
-        <span class="n">epochs</span> <span class="o">=</span> <span class="n">epoch_reader</span><span class="p">[</span><span class="n">ext</span><span class="p">](</span>
-            <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">extra_params</span> <span class="ow">or</span> <span class="p">{})</span>
-        <span class="p">)</span>
+        <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+            <span class="c1"># BIDS names an epoched FIF file like any other recording</span>
+            <span class="c1"># (``*_meg.fif``), not ``*-epo.fif`` as older MNE versions expect.</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span>
+                <span class="s2">"ignore"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">".*does not conform to MNE naming conventions.*"</span>
+            <span class="p">)</span>
+            <span class="n">epochs</span> <span class="o">=</span> <span class="n">epoch_reader</span><span class="p">[</span><span class="n">ext</span><span class="p">](</span>
+                <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">extra_params</span> <span class="ow">or</span> <span class="p">{})</span>
+            <span class="p">)</span>
     <span class="k">elif</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">_get_readers</span><span class="p">(</span><span class="s2">"_continuous_epoched_reader"</span><span class="p">):</span>
         <span class="n">epochs</span> <span class="o">=</span> <span class="n">_read_epochs_from_continuous</span><span class="p">(</span>
             <span class="n">bids_path</span><span class="p">,</span> <span class="n">extra_params</span><span class="o">=</span><span class="n">extra_params</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span>
@@ -2489,8 +2611,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2501,7 +2623,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-10-26.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-11-19.
       <br/>
     
   </p>
@@ -2523,7 +2645,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>
