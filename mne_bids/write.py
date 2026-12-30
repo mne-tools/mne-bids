@@ -32,6 +32,7 @@ from mne.utils import (
 from mne_bids import (
     BIDSPath,
     __version__,
+    find_matching_paths,
     get_anonymization_daysback,
     get_bids_path_from_fname,
     read_raw_bids,
@@ -49,6 +50,7 @@ from mne_bids.config import (
     FORMAT_EXTENSIONS,
     IGNORED_CHANNELS,
     MANUFACTURERS,
+    MEG_SYSTEM_MANUFACTURERS,
     ORIENTATION,
     PYBV_VERSION,
     REFERENCES,
@@ -844,7 +846,7 @@ def _participants_json(fname, overwrite=False):
         "participant_id": {"Description": "Unique participant identifier"},
         "age": {
             "Description": "Age of the participant at time of testing",
-            "Units": "years",
+            "Units": "year",
         },
         "sex": {
             "Description": "Sex of the participant",
@@ -1272,7 +1274,7 @@ def _sidecar_json(
             try:
                 mne.chpi.extract_chpi_locs_kit(raw)
                 chpi = True
-            except (RuntimeError, ValueError):
+            except (RuntimeError, TypeError, ValueError):
                 chpi = False
                 logger.info("Could not find cHPI information in raw data.")
         elif system in ["122m", "306m"]:
@@ -1287,7 +1289,7 @@ def _sidecar_json(
     # Define datatype-specific JSON dictionaries
     ch_info_json_common = [
         ("TaskName", task),
-        ("Manufacturer", manufacturer),
+        ("Manufacturer", MEG_SYSTEM_MANUFACTURERS.get(system, manufacturer)),
         ("PowerLineFrequency", powerlinefrequency),
         ("SamplingFrequency", sfreq),
         ("SoftwareFilters", "n/a"),
@@ -1944,9 +1946,12 @@ def write_raw_bids(
                    to FIFF.
 
                  * ``mne-bids`` will infer the manufacturer information
-                   from the file extension. If your file format is non-standard
-                   for the manufacturer, please update the manufacturer field
-                   in the sidecars manually.
+                   from the file extension. CTF, KIT/Yokogawa and 4D Magnes
+                   MEG data are also recognized by their sensor coil types
+                   when stored in another format (e.g., FIF). If your file
+                   format is otherwise non-standard for the manufacturer,
+                   please update the manufacturer field in the sidecars
+                   manually.
 
     Parameters
     ----------
@@ -3716,9 +3721,6 @@ def anonymize_dataset(
 
     allowed_datatypes = ("meg", "eeg", "ieeg", "anat")
     allowed_suffixes = ("meg", "eeg", "ieeg", "T1w", "FLASH")
-    allowed_extensions = []
-    for v in ALLOWED_DATATYPE_EXTENSIONS.values():
-        allowed_extensions.extend(v)
 
     if isinstance(datatypes, str):
         requested_datatypes = [datatypes]
@@ -3733,18 +3735,16 @@ def anonymize_dataset(
     del datatype, datatypes
 
     # Assemble list of candidate files for conversion
-    matches = bids_root_in.glob("sub-*/**/sub-*.*")
-    bids_paths_in = []
-    for f in matches:
-        bids_path = get_bids_path_from_fname(f, verbose="error")
-        if bids_path.datatype in requested_datatypes and (
-            (
-                bids_path.suffix in allowed_suffixes
-                and bids_path.extension in allowed_extensions
-            )
-            or (_check_finecal_path(bids_path) or _check_crosstalk_path(bids_path))
-        ):
-            bids_paths_in.append(bids_path)
+    kwargs = dict(root=bids_root_in, datatypes=requested_datatypes, ignore_nosub=True)
+    bids_paths_in = [
+        bp
+        for bp in find_matching_paths(**kwargs, recordings_only=True)
+        if bp.suffix in allowed_suffixes
+    ] + [
+        bp
+        for bp in find_matching_paths(**kwargs)
+        if _check_finecal_path(bp) or _check_crosstalk_path(bp)
+    ]
 
     # Ensure we convert empty-room recordings first, as we'll want to pass
     # their anonymized path when writing the associated experimental recordings
