@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>What’s new? &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
+    <title>What’s new? &#8212; MNE-BIDS 0.22.0.dev13+g235689314 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=5d43b68c"></script>
+    <script src="_static/documentation_options.js?v=9d896def"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
+  <meta name="docsearch:version" content="0.22.0.dev13+g235689314" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -156,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev13+g235689314 documentation</p>
   
 </a></div>
     
@@ -550,6 +550,7 @@
 <section id="api-and-behavior-changes">
 <h4>🧐 API and behavior changes<a class="headerlink" href="#api-and-behavior-changes" title="Link to this heading">#</a></h4>
 <ul class="simple">
+<li><p><a class="reference internal" href="generated/mne_bids.get_head_mri_trans.html#mne_bids.get_head_mri_trans" title="mne_bids.get_head_mri_trans"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne_bids.get_head_mri_trans()</span></code></a> now raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> if <code class="docutils literal notranslate"><span class="pre">datatype</span></code> or <code class="docutils literal notranslate"><span class="pre">suffix</span></code> of <code class="docutils literal notranslate"><span class="pre">bids_path</span></code> is not set, or if <code class="docutils literal notranslate"><span class="pre">fs_subject</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>, completing the deprecations started in version 0.10, by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1769">#1769</a>)</p></li>
 <li><p>MNE-BIDS now writes BIDS version 1.11.2, and the age <code class="docutils literal notranslate"><span class="pre">Units</span></code> in <code class="docutils literal notranslate"><span class="pre">participants.json</span></code> as <code class="docutils literal notranslate"><span class="pre">&quot;year&quot;</span></code> (as BIDS 1.11.2 requires; <code class="docutils literal notranslate"><span class="pre">&quot;years&quot;</span></code> is still read), by <a class="reference external" href="https://github.com/bruAristimunha">Bruno Aristimunha</a> (<a class="reference external" href="https://github.com/mne-tools/mne-bids/issues/1767">#1767</a>)</p></li>
 </ul>
 </section>

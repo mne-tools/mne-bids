@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_bids.get_head_mri_trans &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
+    <title>mne_bids.get_head_mri_trans &#8212; MNE-BIDS 0.22.0.dev13+g235689314 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=5d43b68c"></script>
+    <script src="../_static/documentation_options.js?v=9d896def"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
+  <meta name="docsearch:version" content="0.22.0.dev13+g235689314" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -156,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev13+g235689314 documentation</p>
   
 </a></div>
     
@@ -592,11 +592,13 @@ same session or even in the same BIDS dataset. See the
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl>
-<dt><strong>bids_path</strong><span class="classifier"><a class="reference internal" href="mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">BIDSPath</span></code></a></span></dt><dd><p>The path of the electrophysiology recording. If <code class="docutils literal notranslate"><span class="pre">datatype</span></code> and
-<code class="docutils literal notranslate"><span class="pre">suffix</span></code> are not present, they will be set to <code class="docutils literal notranslate"><span class="pre">'meg'</span></code>, and a
-warning will be raised.</p>
+<dt><strong>bids_path</strong><span class="classifier"><a class="reference internal" href="mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">BIDSPath</span></code></a></span></dt><dd><p>The path of the electrophysiology recording. Its <code class="docutils literal notranslate"><span class="pre">datatype</span></code> and
+<code class="docutils literal notranslate"><span class="pre">suffix</span></code> must be set.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 0.10: </span>A warning is raised it <code class="docutils literal notranslate"><span class="pre">datatype</span></code> or <code class="docutils literal notranslate"><span class="pre">suffix</span></code> are not set.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 0.22: </span>An error is raised if <code class="docutils literal notranslate"><span class="pre">datatype</span></code> or <code class="docutils literal notranslate"><span class="pre">suffix</span></code> are not set.</p>
 </div>
 </dd>
 <dt><strong>extra_params</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">dict</span></code></a></span></dt><dd><p>Extra parameters to be passed to <a class="reference external" href="https://mne.tools/stable/generated/mne.io.read_raw.html#mne.io.read_raw" title="(in MNE v1.13)"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne.io.read_raw()</span></code></a> when reading
@@ -611,9 +613,12 @@ Use this parameter e.g. if the T1 scan was recorded during a different
 session than the MEG. It is even possible to point to a T1 image stored
 in an entirely different BIDS dataset than the MEG data.</p>
 </dd>
-<dt><strong>fs_subject</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a></span></dt><dd><p>The subject identifier used for FreeSurfer.</p>
+<dt><strong>fs_subject</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a></span></dt><dd><p>The subject identifier used for FreeSurfer. Must be provided.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 0.10: </span>Does not default anymore to <code class="docutils literal notranslate"><span class="pre">bids_path.subject</span></code> if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 0.22: </span>An error is raised if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 </div>
 </dd>
 <dt><strong>fs_subjects_dir</strong><span class="classifier"><a class="reference external" href="https://mne.tools/stable/documentation/glossary.html#term-path-like" title="(in MNE v1.13)"><span class="xref std std-term">path-like</span></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>The FreeSurfer subjects directory. If <code class="docutils literal notranslate"><span class="pre">None</span></code>, defaults to the

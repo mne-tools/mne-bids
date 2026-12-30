@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.read &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
+    <title>mne_bids.read &#8212; MNE-BIDS 0.22.0.dev13+g235689314 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=5d43b68c"></script>
+    <script src="../../_static/documentation_options.js?v=9d896def"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
+  <meta name="docsearch:version" content="0.22.0.dev13+g235689314" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -153,7 +153,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev13+g235689314 documentation</p>
   
 </a></div>
     
@@ -2349,12 +2349,14 @@
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    bids_path : BIDSPath</span>
-<span class="sd">        The path of the electrophysiology recording. If ``datatype`` and</span>
-<span class="sd">        ``suffix`` are not present, they will be set to ``'meg'``, and a</span>
-<span class="sd">        warning will be raised.</span>
+<span class="sd">        The path of the electrophysiology recording. Its ``datatype`` and</span>
+<span class="sd">        ``suffix`` must be set.</span>
 
 <span class="sd">        .. versionchanged:: 0.10</span>
 <span class="sd">           A warning is raised it ``datatype`` or ``suffix`` are not set.</span>
+
+<span class="sd">        .. versionchanged:: 0.22</span>
+<span class="sd">           An error is raised if ``datatype`` or ``suffix`` are not set.</span>
 <span class="sd">    extra_params : None | dict</span>
 <span class="sd">        Extra parameters to be passed to :func:`mne.io.read_raw` when reading</span>
 <span class="sd">        the MEG file.</span>
@@ -2368,10 +2370,13 @@
 <span class="sd">        session than the MEG. It is even possible to point to a T1 image stored</span>
 <span class="sd">        in an entirely different BIDS dataset than the MEG data.</span>
 <span class="sd">    fs_subject : str</span>
-<span class="sd">        The subject identifier used for FreeSurfer.</span>
+<span class="sd">        The subject identifier used for FreeSurfer. Must be provided.</span>
 
 <span class="sd">        .. versionchanged:: 0.10</span>
 <span class="sd">           Does not default anymore to ``bids_path.subject`` if ``None``.</span>
+
+<span class="sd">        .. versionchanged:: 0.22</span>
+<span class="sd">           An error is raised if ``None``.</span>
 <span class="sd">    fs_subjects_dir : path-like | None</span>
 <span class="sd">        The FreeSurfer subjects directory. If ``None``, defaults to the</span>
 <span class="sd">        ``SUBJECTS_DIR`` environment variable.</span>
@@ -2420,22 +2425,15 @@
             <span class="s2">"to set the root of the BIDS folder to read."</span>
         <span class="p">)</span>
 
-    <span class="c1"># if the bids_path is underspecified, only get info for MEG data</span>
-    <span class="k">if</span> <span class="n">meg_bids_path</span><span class="o">.</span><span class="n">datatype</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">meg_bids_path</span><span class="o">.</span><span class="n">datatype</span> <span class="o">=</span> <span class="s2">"meg"</span>
-        <span class="n">warn</span><span class="p">(</span>
-            <span class="s1">'bids_path did not have a datatype set. Assuming "meg". This '</span>
-            <span class="s2">"will raise an exception in the future."</span><span class="p">,</span>
-            <span class="n">module</span><span class="o">=</span><span class="s2">"mne_bids"</span><span class="p">,</span>
-            <span class="n">category</span><span class="o">=</span><span class="ne">DeprecationWarning</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="n">meg_bids_path</span><span class="o">.</span><span class="n">suffix</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">meg_bids_path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">=</span> <span class="s2">"meg"</span>
-        <span class="n">warn</span><span class="p">(</span>
-            <span class="s1">'bids_path did not have a suffix set. Assuming "meg". This '</span>
-            <span class="s2">"will raise an exception in the future."</span><span class="p">,</span>
-            <span class="n">module</span><span class="o">=</span><span class="s2">"mne_bids"</span><span class="p">,</span>
-            <span class="n">category</span><span class="o">=</span><span class="ne">DeprecationWarning</span><span class="p">,</span>
+    <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"datatype"</span><span class="p">,</span> <span class="s2">"suffix"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">meg_bids_path</span><span class="p">,</span> <span class="n">entity</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'"bids_path" must have a </span><span class="si">{</span><span class="n">entity</span><span class="si">}</span><span class="s1"> set, e.g. '</span>
+                <span class="sa">f</span><span class="s1">'`bids_path.update(</span><span class="si">{</span><span class="n">entity</span><span class="si">}</span><span class="s1">="meg")`.'</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">fs_subject</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">'"fs_subject" must be set to the FreeSurfer subject name, got None.'</span>
         <span class="p">)</span>
 
     <span class="c1"># Get the sidecar file for MRI landmarks</span>
@@ -2503,15 +2501,6 @@
     <span class="c1"># The MRI landmarks are in "voxels". We need to convert them to the</span>
     <span class="c1"># Neuromag RAS coordinate system in order to compare them with MEG</span>
     <span class="c1"># landmarks. See also: `mne_bids.write.write_anat`</span>
-    <span class="k">if</span> <span class="n">fs_subject</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">warn</span><span class="p">(</span>
-            <span class="s1">'Passing "fs_subject=None" has been deprecated and will raise '</span>
-            <span class="s2">"an error in future versions. Please explicitly specify the "</span>
-            <span class="s2">"FreeSurfer subject name."</span><span class="p">,</span>
-            <span class="ne">DeprecationWarning</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">fs_subject</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"sub-</span><span class="si">{</span><span class="n">meg_bids_path</span><span class="o">.</span><span class="n">subject</span><span class="si">}</span><span class="s2">"</span>
-
     <span class="n">fs_subjects_dir</span> <span class="o">=</span> <span class="n">get_subjects_dir</span><span class="p">(</span><span class="n">fs_subjects_dir</span><span class="p">,</span> <span class="n">raise_error</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">fs_t1_path</span> <span class="o">=</span> <span class="n">fs_subjects_dir</span> <span class="o">/</span> <span class="n">fs_subject</span> <span class="o">/</span> <span class="s2">"mri"</span> <span class="o">/</span> <span class="s2">"T1.mgz"</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">fs_t1_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
