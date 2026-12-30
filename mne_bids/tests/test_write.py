@@ -357,6 +357,7 @@ def test_write_participants(_bids_validate, tmp_path):
     with open(participants_json_fpath, encoding="utf-8") as fin:
         participants_json = json.load(fin)
     assert "subject_test_col1" in participants_json
+    assert participants_json["age"]["Units"] == "year"
     assert data["subject_test_col1"][participant_idx] == "S"
     # in addition assert the original ordering of the new overwritten file
     assert list(data.keys()) == orig_key_order
@@ -457,6 +458,7 @@ def test_make_dataset_description(tmp_path, monkeypatch):
         dataset_description_json = json.load(fid)
         assert dataset_description_json["Authors"] == ["MNE B.", "MNE P.", "MNE Ł."]
         assert dataset_description_json["Keywords"] == ["eeg", "motor-imagery"]
+        assert dataset_description_json["BIDSVersion"] == "1.11.2"
         # If the text on disk is unicode, json.load will convert it. So let's test that
         # the text was encoded correctly on disk.
         fid.seek(0)

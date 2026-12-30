@@ -7,7 +7,7 @@ import functools
 
 from mne.io.constants import FIFF
 
-BIDS_VERSION = "1.9.0"
+BIDS_VERSION = "1.11.2"
 
 PYBV_VERSION = "0.7.3"
 EEGLABIO_VERSION = "0.0.2"
