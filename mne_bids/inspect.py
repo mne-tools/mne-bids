@@ -10,7 +10,6 @@ import numpy as np
 from mne.utils import logger, verbose
 
 from mne_bids import mark_channels, read_raw_bids
-from mne_bids.config import ALLOWED_DATATYPE_EXTENSIONS
 from mne_bids.read import _from_tsv, _read_events
 from mne_bids.write import _events_tsv, _extras_dicts_to_columns
 
@@ -95,17 +94,10 @@ def inspect_dataset(
     >>> inspect_dataset(bids_path=bids_path, find_flat=False,  # doctest: +SKIP
     ...                 l_freq=1, h_freq=30)
     """
-    allowed_extensions = set(
-        ALLOWED_DATATYPE_EXTENSIONS["meg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["eeg"]
-        + ALLOWED_DATATYPE_EXTENSIONS["ieeg"]
-    )
-
     bids_paths = [
         p
-        for p in bids_path.match(check=True)
-        if (p.extension is None or p.extension in allowed_extensions)
-        and p.acquisition != "crosstalk"
+        for p in bids_path.match(check=True, recordings_only=True)
+        if p.datatype in ("meg", "eeg", "ieeg")
     ]
 
     for bids_path_ in bids_paths:

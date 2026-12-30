@@ -57,6 +57,7 @@ Detailed list of changes
 ⚕️ Code health
 ^^^^^^^^^^^^^^
 
+- :func:`mne_bids.inspect_dataset` and :func:`mne_bids.anonymize_dataset` now find the recordings with ``recordings_only`` of :func:`mne_bids.find_matching_paths`, so :func:`mne_bids.inspect_dataset` no longer opens the ``split-02`` and later parts of a split recording on their own, by `Bruno Aristimunha`_ (:gh:`1757`)
 - :func:`mne_bids.read_raw_bids` now reads ``participants.tsv`` through the same cached parser as :func:`mne_bids.read_participants`, and the tests read it with the public function, by `Bruno Aristimunha`_ (:gh:`1756`)
 
 :doc:`Find out what was new in previous releases <whats_new_previous_releases>`
