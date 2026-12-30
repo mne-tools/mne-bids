@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.write &#8212; MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</title>
+    <title>mne_bids.write &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=6ec477ea"></script>
+    <script src="../../_static/documentation_options.js?v=5d43b68c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev11+g8c8731889" />
+  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -153,7 +153,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
   
 </a></div>
     
@@ -1446,8 +1446,9 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    raw : mne.io.Raw</span>
-<span class="sd">        The data as MNE-Python Raw object.</span>
+<span class="sd">    raw : mne.io.Raw | None</span>
+<span class="sd">        The data as MNE-Python Raw object. If ``None`` (e.g., for anatomical</span>
+<span class="sd">        images), ``acq_time`` is ``"n/a"``.</span>
 <span class="sd">    raw_fname : str | mne_bids.BIDSPath</span>
 <span class="sd">        Relative path to the raw data file.</span>
 <span class="sd">    fname : str</span>
@@ -1462,7 +1463,7 @@
 
 <span class="sd">    """</span>
     <span class="c1"># get measurement date in UTC from the data info</span>
-    <span class="n">meas_date</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span>
+    <span class="n">meas_date</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"meas_date"</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">meas_date</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">acq_time</span> <span class="o">=</span> <span class="s2">"n/a"</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">meas_date</span><span class="p">,</span> <span class="n">datetime</span><span class="p">):</span>
@@ -3754,6 +3755,22 @@
             <span class="p">)</span>
 
     <span class="n">nib</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">image_nii</span><span class="p">,</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">fpath</span><span class="p">)</span>
+
+    <span class="c1"># write to the scans.tsv file the output file written</span>
+    <span class="n">scans_path</span> <span class="o">=</span> <span class="n">BIDSPath</span><span class="p">(</span>
+        <span class="n">subject</span><span class="o">=</span><span class="n">bids_path</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+        <span class="n">session</span><span class="o">=</span><span class="n">bids_path</span><span class="o">.</span><span class="n">session</span><span class="p">,</span>
+        <span class="n">suffix</span><span class="o">=</span><span class="s2">"scans"</span><span class="p">,</span>
+        <span class="n">extension</span><span class="o">=</span><span class="s2">".tsv"</span><span class="p">,</span>
+        <span class="n">root</span><span class="o">=</span><span class="n">bids_path</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">_scans_tsv</span><span class="p">(</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">raw_fname</span><span class="o">=</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bids_path</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">bids_path</span><span class="o">.</span><span class="n">basename</span><span class="p">),</span>
+        <span class="n">fname</span><span class="o">=</span><span class="n">scans_path</span><span class="o">.</span><span class="n">fpath</span><span class="p">,</span>
+        <span class="n">keep_source</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">overwrite</span><span class="o">=</span><span class="n">overwrite</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">bids_path</span></div>
 

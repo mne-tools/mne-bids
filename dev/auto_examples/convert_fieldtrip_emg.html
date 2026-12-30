@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert EMG data to BIDS format &#8212; MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</title>
+    <title>Convert EMG data to BIDS format &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=6ec477ea"></script>
+    <script src="../_static/documentation_options.js?v=5d43b68c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev11+g8c8731889" />
+  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -156,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
   
 </a></div>
     
@@ -619,7 +619,7 @@ of <code class="docutils literal notranslate"><span class="pre">n/a</span></code
 </span>    <span class="n">doi</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">n/a</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/home/circleci/project/mne_bids/write.py:1869: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>/home/circleci/project/mne_bids/write.py:1870: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
   warnings.warn(
 </pre></div>
 </div>
@@ -678,7 +678,7 @@ Extracting parameters from /home/circleci/mne_data/MNE-fieldtrip_emg-data/nt05_E
 Setting channel info structure...
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/participants.tsv'...
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/participants.json'...
-/home/circleci/project/mne_bids/write.py:1869: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
+/home/circleci/project/mne_bids/write.py:1870: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
   warnings.warn(
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/sub-nt05/emg/sub-nt05_task-rest_acq-GabaMrs_emg.json'...
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/sub-nt05/emg/sub-nt05_task-rest_acq-GabaMrs_channels.tsv'...
@@ -697,7 +697,7 @@ Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/participants.t
 The provided raw data contains annotations, but you did not pass an "event_id" mapping from annotation descriptions to event codes. We will generate arbitrary event codes. To specify custom event codes, please pass "event_id".
 Used Annotations descriptions: ['Response/R  1']
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/sub-nt05/emg/sub-nt05_task-rest_acq-Bold_events.tsv'...
-/home/circleci/project/mne_bids/write.py:1869: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
+/home/circleci/project/mne_bids/write.py:1870: UserWarning: Conflicting BIDSVersion found in dataset_description.json! Consider setting BIDS root to a new directory and redo conversion after ensuring all software has been updated. Original dataset description will not be overwritten.
   warnings.warn(
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/sub-nt05/emg/sub-nt05_task-rest_acq-Bold_emg.json'...
 Writing '/home/circleci/mne_data/MNE-fieldtrip_emg-data/bidsified/sub-nt05/emg/sub-nt05_task-rest_acq-Bold_channels.tsv'...
@@ -731,7 +731,7 @@ data file, so the GABA MRS run lacks <code class="docutils literal notranslate">
 |--------- sub-nt05_task-rest_acq-GabaMrs_emg.json
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.862 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.691 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-convert-fieldtrip-emg-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/3be0d39829386dcc67fee90c7f6116c6/convert_fieldtrip_emg.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">convert_fieldtrip_emg.ipynb</span></code></a></p>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Save and load T1-weighted MRI scan along with anatomical landmarks in BIDS &#8212; MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</title>
+    <title>Save and load T1-weighted MRI scan along with anatomical landmarks in BIDS &#8212; MNE-BIDS 0.22.0.dev12+gabebefeba documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=6ec477ea"></script>
+    <script src="../_static/documentation_options.js?v=5d43b68c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev11+g8c8731889" />
+  <meta name="docsearch:version" content="0.22.0.dev12+gabebefeba" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -156,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev11+g8c8731889 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev12+gabebefeba documentation</p>
   
 </a></div>
     
@@ -740,6 +740,7 @@ w.r.t. the T1 image.</p>
 </span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">anat_dir</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-property reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.directory" title="mne_bids.BIDSPath.directory"><span class="n">t1w_bids_path</span><span class="o">.</span><span class="n">directory</span></a><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/anat/sub-01_ses-01_T1w.json'...
+Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
 </pre></div>
 </div>
 <p>Let’s have another look at our BIDS directory</p>
@@ -837,7 +838,9 @@ transformation matrix <code class="code docutils literal notranslate"><span clas
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-function reference internal" href="../generated/mne_bids.write_anat.html#mne_bids.write_anat" title="mne_bids.write_anat"><span class="n">write_anat</span></a><span class="p">(</span><span class="n">image</span><span class="o">=</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">flash_fname</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><span class="n">bids_path</span></a><span class="o">=</span><a class="sphx-glr-backref-module-mne_bids sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><span class="n">flash_bids_path</span></a><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>BIDSPath(
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
+
+BIDSPath(
 root: /home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans
 datatype: anat
 basename: sub-01_ses-01_FLASH.nii.gz)
@@ -865,7 +868,10 @@ basename: sub-01_ses-01_FLASH.nii.gz)
 </span><a class="sphx-glr-backref-module-nilearn-plotting sphx-glr-backref-type-py-function reference external" href="https://nilearn.github.io/stable/modules/generated/nilearn.plotting.plot_anat.html#nilearn.plotting.plot_anat" title="nilearn.plotting.plot_anat"><span class="n">plot_anat</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">t1_nii_fname</span></a><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><a class="sphx-glr-backref-module-matplotlib-axes sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.html#matplotlib.axes.Axes" title="matplotlib.axes.Axes"><span class="n">ax</span></a><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Defaced</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../_images/sphx_glr_convert_mri_and_trans_002.png" srcset="../_images/sphx_glr_convert_mri_and_trans_002.png" alt="convert mri and trans" class = "sphx-glr-single-img"/></section>
+<img src="../_images/sphx_glr_convert_mri_and_trans_002.png" srcset="../_images/sphx_glr_convert_mri_and_trans_002.png" alt="convert mri and trans" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
+</pre></div>
+</div>
+</section>
 <section id="writing-defaced-and-anonymized-flash-mri-image">
 <h2>Writing defaced and anonymized FLASH MRI image<a class="headerlink" href="#writing-defaced-and-anonymized-flash-mri-image" title="Link to this heading">#</a></h2>
 <p>Defacing the FLASH works just like the T1 as long as they are aligned.</p>
@@ -897,6 +903,7 @@ basename: sub-01_ses-01_FLASH.nii.gz)
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../_images/sphx_glr_convert_mri_and_trans_003.png" srcset="../_images/sphx_glr_convert_mri_and_trans_003.png" alt="convert mri and trans" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/anat/sub-01_ses-01_FLASH.json'...
+Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
 </pre></div>
 </div>
 </section>
@@ -944,9 +951,10 @@ are integers and so not as precise as the “RAS” decimal numbers.</p>
 </span><a class="sphx-glr-backref-module-matplotlib-pyplot sphx-glr-backref-type-py-function reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html#matplotlib.pyplot.show" title="matplotlib.pyplot.show"><span class="n">plt</span><span class="o">.</span><span class="n">show</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../_images/sphx_glr_convert_mri_and_trans_004.png" srcset="../_images/sphx_glr_convert_mri_and_trans_004.png" alt="convert mri and trans" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/anat/sub-01_ses-01_FLASH.json'...
+Writing '/home/circleci/mne_data/MNE-sample-data-bids-mri-and-trans/sub-01/ses-01/sub-01_ses-01_scans.tsv'...
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 13.457 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 12.776 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-convert-mri-and-trans-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/9160181635ad137cb4a8a5779295596c/convert_mri_and_trans.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">convert_mri_and_trans.ipynb</span></code></a></p>
