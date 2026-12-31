@@ -4240,6 +4240,55 @@ def test_anonymize_dataset_basic(_bids_validate, tmpdir):
 
 
 @testing.requires_testing_data
+def test_anonymize_dataset_split_fif(_bids_validate, tmp_path):
+    """Test anonymizing split FIF recordings with a split empty-room recording."""
+    bids_root, bids_root_anon = tmp_path / "bids", tmp_path / "anon"
+    bids_path = _bids_path.copy().update(root=bids_root, datatype="meg")
+    bids_path_er = BIDSPath(
+        subject="emptyroom",
+        session="20021203",
+        task="noise",
+        datatype="meg",
+        root=bids_root,
+    )
+    raw_path = data_path / "MEG" / "sample" / "sample_audvis_trunc_raw.fif"
+    raw = _read_raw_fif(raw_path)
+    extra_params = dict(split_size="10MB")
+    write_raw_bids(raw, bids_path_er, extra_params=extra_params)
+    write_raw_bids(
+        raw,
+        bids_path,
+        empty_room=bids_path_er,
+        events=data_path / "MEG" / "sample" / "sample_audvis_trunc_raw-eve.fif",
+        event_id={"a": 0, "b": 1, "c": 2, "d": 3, "e": 4, "f": 5, "g": 32},
+        extra_params=extra_params,
+    )
+    for bp in (bids_path, bids_path_er):
+        assert bp.copy().update(split="02", extension=".fif").fpath.exists()
+    sidecar = bids_path.copy().update(suffix="meg", extension=".json")
+    update_sidecar_json(sidecar, {"Instructions": "Foo"})
+    events_tsv = bids_path.copy().update(suffix="events", extension=".tsv")
+
+    anonymize_dataset(bids_root, bids_root_anon, daysback=10, subject_mapping=None)
+    _bids_validate(bids_root_anon)
+
+    # All parts are merged, and the sidecars (which have no split entity) are found
+    bids_path_anon = bids_path.copy().update(root=bids_root_anon)
+    raw_anon = read_raw_bids(bids_path_anon)
+    assert_array_equal(raw_anon.times, raw.times)
+    assert_array_almost_equal(raw_anon.get_data("meg"), raw.get_data("meg"))
+    sidecar_anon = json.loads(
+        sidecar.update(root=bids_root_anon).fpath.read_text(encoding="utf-8")
+    )
+    assert sidecar_anon["Instructions"] == "Foo"
+    events_tsv_anon = events_tsv.copy().update(root=bids_root_anon)
+    assert _from_tsv(events_tsv_anon) == _from_tsv(events_tsv)
+    er_path_anon = bids_path_anon.find_empty_room(use_sidecar_only=True)
+    assert er_path_anon.session == "20021123"
+    assert er_path_anon.fpath.exists()
+
+
+@testing.requires_testing_data
 def test_anonymize_dataset_daysback(tmpdir):
     """Test some bits of _get_daysback, which doesn't have a public API."""
     # Check progress bar output
