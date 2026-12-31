@@ -281,6 +281,15 @@ def test_append_participant_with_hand_column(tmp_path, description, expected):
     assert data["hand"] == ["R", "n/a"]
 
 
+def test_write_participants_caps_age(tmp_path):
+    """Cap ages above 89 in participants.tsv."""
+    raw = _make_parallel_raw("01")
+    raw.info["subject_info"]["birthday"] = date(1928, 1, 1)
+    bids_path = BIDSPath(subject="01", task="rest", datatype="meg", root=tmp_path)
+    write_raw_bids(raw, bids_path, allow_preload=True, format="FIF", verbose=False)
+    assert _from_tsv(tmp_path / "participants.tsv")["age"] == ["89"]
+
+
 @testing.requires_testing_data
 def test_write_participants(_bids_validate, tmp_path):
     """Test participants.tsv/.json file writing.

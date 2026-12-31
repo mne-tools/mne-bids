@@ -707,7 +707,7 @@ def _participants_tsv(raw, subject_id, fname, overwrite=False):
                 meas_datetime = meas_date
             else:
                 meas_datetime = datetime.fromtimestamp(meas_date, tz=UTC)
-            subject_age = _age_on_date(bday, meas_datetime)
+            subject_age = min(_age_on_date(bday, meas_datetime), 89)
         else:
             subject_age = "n/a"
 
