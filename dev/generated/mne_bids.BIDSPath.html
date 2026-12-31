@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_bids.BIDSPath &#8212; MNE-BIDS 0.22.0.dev13+g235689314 documentation</title>
+    <title>mne_bids.BIDSPath &#8212; MNE-BIDS 0.22.0.dev14+g1e432c277 documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../_static/documentation_options.js?v=9d896def"></script>
+    <script src="../_static/documentation_options.js?v=35675ec9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -86,7 +86,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev13+g235689314" />
+  <meta name="docsearch:version" content="0.22.0.dev14+g1e432c277" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -156,7 +156,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev13+g235689314 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev14+g1e432c277 documentation</p>
   
 </a></div>
     
@@ -680,28 +680,31 @@ The following filename suffix’s are accepted:
 <tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.find_empty_room" title="mne_bids.BIDSPath.find_empty_room"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_empty_room</span></code></a>([use_sidecar_only, verbose])</p></td>
 <td><p>Find the corresponding empty-room file of an MEG recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.find_matching_sidecar" title="mne_bids.BIDSPath.find_matching_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_matching_sidecar</span></code></a>([suffix, extension, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.find_empty_room_candidates" title="mne_bids.BIDSPath.find_empty_room_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_empty_room_candidates</span></code></a>()</p></td>
+<td><p>Find the empty-room candidates for the given file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.find_matching_sidecar" title="mne_bids.BIDSPath.find_matching_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_matching_sidecar</span></code></a>([suffix, extension, ...])</p></td>
 <td><p>Get the matching sidecar path(s).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.get_empty_room_candidates" title="mne_bids.BIDSPath.get_empty_room_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_empty_room_candidates</span></code></a>()</p></td>
-<td><p>Get the list of empty-room candidates for the given file.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.get_empty_room_candidates" title="mne_bids.BIDSPath.get_empty_room_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_empty_room_candidates</span></code></a>()</p></td>
+<td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.match" title="mne_bids.BIDSPath.match"><code class="xref py py-obj docutils literal notranslate"><span class="pre">match</span></code></a>(*[, ignore_json, ignore_nosub, check, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.match" title="mne_bids.BIDSPath.match"><code class="xref py py-obj docutils literal notranslate"><span class="pre">match</span></code></a>(*[, ignore_json, ignore_nosub, check, ...])</p></td>
 <td><p>Get a list of all matching paths in the root directory.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.mkdir" title="mne_bids.BIDSPath.mkdir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mkdir</span></code></a>([exist_ok])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.mkdir" title="mne_bids.BIDSPath.mkdir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mkdir</span></code></a>([exist_ok])</p></td>
 <td><p>Create the directory structure of the BIDS path.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_metadata" title="mne_bids.BIDSPath.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>()</p></td>
 <td><p>Read the JSON sidecars and the data summary file rows of this path.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_sidecar</span></code></a>([suffix, inherit, on_error])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.read_sidecar" title="mne_bids.BIDSPath.read_sidecar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_sidecar</span></code></a>([suffix, inherit, on_error])</p></td>
 <td><p>Read the matching JSON sidecar file(s).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.rm" title="mne_bids.BIDSPath.rm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rm</span></code></a>(*[, safe_remove, verbose])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.rm" title="mne_bids.BIDSPath.rm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rm</span></code></a>(*[, safe_remove, verbose])</p></td>
 <td><p>Safely delete a set of files from a BIDS dataset.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.update" title="mne_bids.BIDSPath.update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update</span></code></a>(*[, check])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#mne_bids.BIDSPath.update" title="mne_bids.BIDSPath.update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update</span></code></a>(*[, check])</p></td>
 <td><p>Update in-place BIDS entity key/value pairs in object.</p></td>
 </tr>
 </tbody>
@@ -925,6 +928,25 @@ Returns <code class="docutils literal notranslate"><span class="pre">None</span>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="mne_bids.BIDSPath.find_empty_room_candidates">
+<span class="sig-name descname"><span class="pre">find_empty_room_candidates</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_bids/path.html#BIDSPath.find_empty_room_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_bids.BIDSPath.find_empty_room_candidates" title="Link to this definition">#</a></dt>
+<dd><p>Find the empty-room candidates for the given file.</p>
+<dl class="field-list">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>candidates</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a> of <a class="reference internal" href="#mne_bids.BIDSPath" title="mne_bids.BIDSPath"><code class="xref py py-class docutils literal notranslate"><span class="pre">BIDSPath</span></code></a></span></dt><dd><p>The candidate files that will be checked if the sidecar does not
+contain an “AssociatedEmptyRoom” entry.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 0.22: </span>Renamed from <code class="docutils literal notranslate"><span class="pre">get_empty_room_candidates</span></code>.</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="mne_bids.BIDSPath.find_matching_sidecar">
 <span class="sig-name descname"><span class="pre">find_matching_sidecar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">suffix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extension</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">inherit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_bids/path.html#BIDSPath.find_matching_sidecar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_bids.BIDSPath.find_matching_sidecar" title="Link to this definition">#</a></dt>
 <dd><p>Get the matching sidecar path(s).</p>
@@ -988,7 +1010,11 @@ path.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mne_bids.BIDSPath.get_empty_room_candidates">
 <span class="sig-name descname"><span class="pre">get_empty_room_candidates</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_bids/path.html#BIDSPath.get_empty_room_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_bids.BIDSPath.get_empty_room_candidates" title="Link to this definition">#</a></dt>
-<dd><p>Get the list of empty-room candidates for the given file.</p>
+<dd><div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>DEPRECATED: It will be removed in 0.23, use BIDSPath.find_empty_room_candidates instead.</p>
+</div>
+<p>Get the list of empty-room candidates for the given file.</p>
 <dl class="field-list">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><dl>
@@ -998,10 +1024,6 @@ contain an “AssociatedEmptyRoom” entry.</p>
 </dl>
 </dd>
 </dl>
-<p class="rubric">Notes</p>
-<div class="versionadded">
-<p><span class="versionmodified added">Added in version 0.12.0.</span></p>
-</div>
 </dd></dl>
 
 <dl class="py property">
@@ -1636,6 +1658,7 @@ or updates for ‘root’ or ‘datatype’.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.entities"><code class="docutils literal notranslate"><span class="pre">BIDSPath.entities</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.extension"><code class="docutils literal notranslate"><span class="pre">BIDSPath.extension</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.find_empty_room"><code class="docutils literal notranslate"><span class="pre">BIDSPath.find_empty_room()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.find_empty_room_candidates"><code class="docutils literal notranslate"><span class="pre">BIDSPath.find_empty_room_candidates()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.find_matching_sidecar"><code class="docutils literal notranslate"><span class="pre">BIDSPath.find_matching_sidecar()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.flip"><code class="docutils literal notranslate"><span class="pre">BIDSPath.flip</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mne_bids.BIDSPath.fpath"><code class="docutils literal notranslate"><span class="pre">BIDSPath.fpath</span></code></a></li>
@@ -1706,7 +1729,7 @@ or updates for ‘root’ or ‘datatype’.</p>
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-30.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-31.
       <br/>
     
   </p>

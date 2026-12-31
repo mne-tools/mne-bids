@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev13+g235689314 documentation</title>
+    <title>mne_bids.path &#8212; MNE-BIDS 0.22.0.dev14+g1e432c277 documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=9d896def"></script>
+    <script src="../../_static/documentation_options.js?v=35675ec9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -83,7 +83,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0.dev13+g235689314" />
+  <meta name="docsearch:version" content="0.22.0.dev14+g1e432c277" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -153,7 +153,7 @@
   
   
   
-    <p class="title logo__title">MNE-BIDS 0.22.0.dev13+g235689314 documentation</p>
+    <p class="title logo__title">MNE-BIDS 0.22.0.dev14+g1e432c277 documentation</p>
   
 </a></div>
     
@@ -528,7 +528,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">textwrap</span><span class="w"> </span><span class="kn">import</span> <span class="n">indent</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_fname</span><span class="p">,</span> <span class="n">_validate_type</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span> <span class="n">verbose</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_fname</span><span class="p">,</span> <span class="n">_validate_type</span><span class="p">,</span> <span class="n">deprecated</span><span class="p">,</span> <span class="n">logger</span><span class="p">,</span> <span class="n">verbose</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids._fileio</span><span class="w"> </span><span class="kn">import</span> <span class="n">_open_lock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne_bids.config</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -1883,10 +1883,10 @@
         <span class="k">return</span> <span class="n">er_bids_path</span></div>
 
 
-<div class="viewcode-block" id="BIDSPath.get_empty_room_candidates">
-<a class="viewcode-back" href="../../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.get_empty_room_candidates">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_empty_room_candidates</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Get the list of empty-room candidates for the given file.</span>
+<div class="viewcode-block" id="BIDSPath.find_empty_room_candidates">
+<a class="viewcode-back" href="../../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.find_empty_room_candidates">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">find_empty_room_candidates</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Find the empty-room candidates for the given file.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1896,9 +1896,27 @@
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        .. versionadded:: 0.12.0</span>
+<span class="sd">        .. versionadded:: 0.22</span>
+<span class="sd">           Renamed from ``get_empty_room_candidates``.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">_find_empty_room_candidates</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BIDSPath.get_empty_room_candidates">
+<a class="viewcode-back" href="../../generated/mne_bids.BIDSPath.html#mne_bids.BIDSPath.get_empty_room_candidates">[docs]</a>
+    <span class="nd">@deprecated</span><span class="p">(</span>
+        <span class="s2">"It will be removed in 0.23, use BIDSPath.find_empty_room_candidates instead"</span>
+    <span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_empty_room_candidates</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get the list of empty-room candidates for the given file.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        candidates : list of BIDSPath</span>
+<span class="sd">            The candidate files that will be checked if the sidecar does not</span>
+<span class="sd">            contain an "AssociatedEmptyRoom" entry.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_empty_room_candidates</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="BIDSPath.find_matching_sidecar">
@@ -4130,7 +4148,7 @@
 
   <p class="copyright">
     
-      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-30.
+      © Copyright 2017, The MNE-BIDS developers. Last updated on 2026-12-31.
       <br/>
     
   </p>
