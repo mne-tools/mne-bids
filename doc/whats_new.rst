@@ -55,6 +55,7 @@ Detailed list of changes
 - :func:`mne_bids.write_raw_bids` no longer fails with a ``TypeError`` for KIT/Yokogawa data stored as FIF, by `Christian Brodbeck`_ (:gh:`1765`)
 - :func:`mne_bids.read_raw_bids` no longer fails on ``.fif`` symbolic links whose target has no ``.fif`` extension (for example in a Hugging Face Hub cache), by `Varun Bajpai`_ (:gh:`1749`)
 - :func:`mne_bids.write_anat` now adds the anatomical image to ``scans.tsv``, like :func:`mne_bids.write_raw_bids` does for recordings, by `Bruno Aristimunha`_ (:gh:`1768`)
+- :func:`mne_bids.anonymize_dataset` no longer fails on datasets with split FIF files, by `Varun Bajpai`_ (:gh:`1775`)
 
 ⚕️ Code health
 ^^^^^^^^^^^^^^

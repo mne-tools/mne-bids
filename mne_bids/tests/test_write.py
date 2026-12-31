@@ -4674,7 +4674,14 @@ def test_split_size_write(tmp_path):
 
     extra_params = dict(split_size="10MB")
 
-    bp = write_raw_bids(raw, bids_path, empty_room=erm, extra_params=extra_params)
+    bp = write_raw_bids(
+        raw,
+        bids_path,
+        events=np.array([[raw.first_samp, 0, 7], [raw.first_samp + 600, 0, 42]]),
+        event_id={"a": 7, "b": 42},
+        empty_room=erm,
+        extra_params=extra_params,
+    )
 
     # check for saved splits in both task and empty room data
     f_erm = bp.find_empty_room()
@@ -4688,6 +4695,19 @@ def test_split_size_write(tmp_path):
     erm2 = f_erm.directory / f_erm.basename.replace("split-01", "split-02")
     assert bp2.exists()
     assert erm2.exists()
+
+    # split recordings can be anonymized without losing their sidecar data (gh-1759)
+    sidecar = bids_path.copy().update(split=None, extension=".json")
+    update_sidecar_json(sidecar, {"Instructions": "Foo"})
+    anon_root = tmp_path / "anon"
+    anonymize_dataset(bids_root, anon_root, subject_mapping=None)
+    anon_path = bids_path.copy().update(root=anon_root, split=None)
+    assert_array_equal(read_raw_bids(anon_path).get_data(), raw.get_data())
+    sidecar.root = anon_root
+    assert json.loads(sidecar.fpath.read_text("utf-8"))["Instructions"] == "Foo"
+    events_path = anon_path.copy().update(suffix="events", extension=".tsv")
+    assert _from_tsv(events_path)["value"] == ["7", "42"]
+    assert anon_path.find_empty_room(use_sidecar_only=True).fpath.exists()
 
 
 @testing.requires_testing_data
