@@ -3826,8 +3826,10 @@ def anonymize_dataset(
 
     # Actual processing starts here
     for bp_in in ProgressBar(iterable=bids_paths_in, mesg="Anonymizing"):
+        # bp_in can be split-01: reading it loads all parts, its sidecars have no split
+        # entity, and write_raw_bids splits the output again if needed
         bp_out = bp_in.copy().update(
-            subject=subject_mapping[bp_in.subject], root=bids_root_out
+            subject=subject_mapping[bp_in.subject], root=bids_root_out, split=None
         )
 
         bp_er_in = bp_er_out = None
@@ -3865,6 +3867,7 @@ def anonymize_dataset(
                     bp_er_out = bp_er_in.copy().update(
                         subject=subject_mapping["emptyroom"],
                         session=er_session_out,
+                        split=None,
                         root=bp_out.root,
                     )
 
@@ -3907,9 +3910,11 @@ def anonymize_dataset(
             )
 
         # Enrich sidecars
-        bp_in_json = bp_in.copy().update(extension=".json")
+        bp_in_json = bp_in.copy().update(split=None, extension=".json")
         bp_out_json = bp_out.copy().update(extension=".json")
-        bp_in_events = bp_in.copy().update(suffix="events", extension=".tsv")
+        bp_in_events = bp_in.copy().update(
+            split=None, suffix="events", extension=".tsv"
+        )
         bp_out_events = bp_out.copy().update(suffix="events", extension=".tsv")
 
         # Enrich the JSON file
