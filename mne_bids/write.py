@@ -3826,8 +3826,10 @@ def anonymize_dataset(
 
     # Actual processing starts here
     for bp_in in ProgressBar(iterable=bids_paths_in, mesg="Anonymizing"):
+        # Reading the first split loads all parts, and the writer adds split entities
+        # itself if they are needed
         bp_out = bp_in.copy().update(
-            subject=subject_mapping[bp_in.subject], root=bids_root_out
+            subject=subject_mapping[bp_in.subject], root=bids_root_out, split=None
         )
 
         bp_er_in = bp_er_out = None
@@ -3866,6 +3868,7 @@ def anonymize_dataset(
                         subject=subject_mapping["emptyroom"],
                         session=er_session_out,
                         root=bp_out.root,
+                        split=None,
                     )
 
         if bp_in.datatype == "anat":
@@ -3906,10 +3909,12 @@ def anonymize_dataset(
                 verbose="error",
             )
 
-        # Enrich sidecars
-        bp_in_json = bp_in.copy().update(extension=".json")
+        # Enrich sidecars (written without a split entity)
+        bp_in_json = bp_in.copy().update(split=None, extension=".json")
         bp_out_json = bp_out.copy().update(extension=".json")
-        bp_in_events = bp_in.copy().update(suffix="events", extension=".tsv")
+        bp_in_events = bp_in.copy().update(
+            split=None, suffix="events", extension=".tsv"
+        )
         bp_out_events = bp_out.copy().update(suffix="events", extension=".tsv")
 
         # Enrich the JSON file

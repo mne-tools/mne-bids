@@ -247,6 +247,8 @@ authors:
       family-names: Bajpai
     - given-names: Christian
       family-names: Brodbeck
+    - given-names: Naveen
+      family-names: Kumar
     - given-names: Alexandre
       family-names: Gramfort
       affiliation: 'Université Paris-Saclay, Inria, CEA, Palaiseau, France'
