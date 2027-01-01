@@ -110,7 +110,7 @@ print(make_report(bids_root))
 # We can revert the changes by updating the sidecar again.
 
 # update the sidecar data to have a new PowerLineFrequency
-entries["Manufacturer"] = "Elekta"
+entries["Manufacturer"] = "Neuromag/Elekta/Megin"
 entries["PowerLineFrequency"] = 50
 update_sidecar_json(bids_path=sidecar_path, entries=entries)
 
