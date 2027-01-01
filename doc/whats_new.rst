@@ -41,6 +41,7 @@ Detailed list of changes
 - :meth:`mne_bids.BIDSPath.get_empty_room_candidates` is deprecated in favor of :meth:`mne_bids.BIDSPath.find_empty_room_candidates`, matching the other ``find_*`` methods that return paths, and will be removed in 0.23, by `Bruno Aristimunha`_ (:gh:`1770`)
 - :func:`mne_bids.get_head_mri_trans` now raises a ``ValueError`` if ``datatype`` or ``suffix`` of ``bids_path`` is not set, or if ``fs_subject`` is ``None``, completing the deprecations started in version 0.10, by `Bruno Aristimunha`_ (:gh:`1769`)
 - MNE-BIDS now writes BIDS version 1.11.2, and the age ``Units`` in ``participants.json`` as ``"year"`` (as BIDS 1.11.2 requires; ``"years"`` is still read), by `Bruno Aristimunha`_ (:gh:`1767`)
+- :func:`mne_bids.write_raw_bids` now warns when ``anonymize`` is used and ``raw.annotations`` is not empty, because annotation descriptions are not anonymized and are written to ``*_events.tsv``, by `Varun Bajpai`_ (:gh:`1766`)
 
 🛠 Requirements
 ^^^^^^^^^^^^^^^
